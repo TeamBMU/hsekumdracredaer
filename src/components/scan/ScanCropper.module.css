@@ -1,0 +1,131 @@
+.cropper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.help {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: #07090c;
+  /* keep the dimming inside this dark frame (the padding leaves room for the handles) */
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  touch-action: none; /* our own drag handling */
+  user-select: none;
+}
+
+.preview {
+  display: block;
+}
+
+/* Card outline (4 free corners): everything outside is dimmed */
+.overlay {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.dim {
+  fill: rgba(5, 9, 15, 0.62);
+  pointer-events: none;
+}
+
+.shape {
+  fill: transparent;
+  stroke: var(--color-brand-green);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  cursor: move;
+}
+
+.guide {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+/* Corner handles: big invisible touch area, visible dot */
+.handle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: grab;
+}
+
+.handle:active {
+  cursor: grabbing;
+}
+
+.handle::after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-white);
+  border: 3px solid var(--color-brand-green);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+/* ---------- Buttons ---------- */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+.primary {
+  grid-column: 1 / -1;
+  background: var(--color-brand-green);
+  color: var(--color-on-green);
+  box-shadow: var(--glow-green-soft);
+}
+
+.secondary {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.secondary:hover {
+  border-color: var(--color-brand-green);
+}
+
+@media (min-width: 640px) {
+  .actions {
+    grid-template-columns: 1fr 1fr 1.6fr;
+  }
+
+  .primary {
+    grid-column: auto;
+  }
+}

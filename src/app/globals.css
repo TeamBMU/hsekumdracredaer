@@ -1,0 +1,173 @@
+/* =========================================================
+   BMU Card Scanner - global styles & design tokens
+   Premium dark theme. Brand colours from the BMU Marketing logo.
+   ========================================================= */
+
+:root {
+  color-scheme: dark; /* native controls (select, date picker, scrollbars) in dark */
+
+  /* Brand */
+  --color-brand-navy: #121f2f;
+  --color-brand-navy-light: #1d2f45;
+  --color-brand-green: #8bb72b;
+  --color-brand-green-hover: #9dcb36;
+  /* green for text / icons on dark backgrounds (brighter for contrast) */
+  --color-green-text: #a9d64c;
+  /* green tint for soft backgrounds on dark */
+  --color-brand-green-soft: rgba(139, 183, 43, 0.14);
+  /* text on green buttons */
+  --color-on-green: #0a0c10;
+
+  /* Surfaces (darkest -> lightest) */
+  --color-bg: #0a0c10;
+  --color-surface: #12161d;
+  --color-surface-raised: #1a1f28;
+  --color-surface-hover: #212734;
+
+  /* Lines */
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Text */
+  --color-text: #f1f3f6;
+  --color-text-muted: #94a0b2;
+  --color-white: #ffffff;
+
+  /* Feedback */
+  --color-error: #ff6b6b;
+  --color-error-soft: rgba(255, 107, 107, 0.12);
+  --color-warning-text: #f5c96b;
+  --color-warning-soft: rgba(245, 201, 107, 0.1);
+  --color-success: #5fd07a;
+
+  /* Typography (variables set by next/font in layout.tsx) */
+  --font-heading: var(--font-sora), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radius & shadow (deeper shadows for dark UI) */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-full: 999px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+  /* green glow for active / primary elements */
+  --glow-green: 0 0 0 1px rgba(139, 183, 43, 0.55), 0 10px 32px rgba(139, 183, 43, 0.18);
+  --glow-green-soft: 0 8px 28px rgba(139, 183, 43, 0.22);
+
+  /* Premium surface: faint top highlight on cards */
+  --surface-gradient: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 60%);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+
+  /* Layout (mobile-first) */
+  --container-max: 1200px;
+  --container-pad: var(--space-4);
+  --navbar-height: 64px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --container-pad: var(--space-6);
+    --navbar-height: 72px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--color-bg);
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(139, 183, 43, 0.05), transparent 60%),
+    var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+  line-height: 1.2;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(139, 183, 43, 0.35);
+  color: var(--color-white);
+}
+
+::placeholder {
+  color: #6b7686;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-green);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

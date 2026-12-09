@@ -1,0 +1,243 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import ScanCamera from "@/components/scan/ScanCamera";
+import ScanReviewForm from "@/components/scan/ScanReviewForm";
+import ScanUploadButton from "@/components/scan/ScanUploadButton";
+import ScanCropper from "@/components/scan/ScanCropper";
+import { canvasToBlob } from "@/lib/utils/imagePreprocess";
+import { photoWarning } from "@/lib/utils/imageQuality";
+import { warmUpOcr } from "@/lib/utils/ocrReader";
+import { scanCardBack, scanCardFront, straightenCard } from "@/lib/utils/cardScanner";
+import type { CardDraft, CardDraftField, CardFieldNotes } from "@/types/card";
+import styles from "./LandingScanner.module.css";
+
+type Step = "start" | "camera" | "crop" | "processing" | "review";
+type Side = "front" | "back";
+
+interface CapturedImage {
+  blob: Blob;
+  url: string;
+}
+
+export default function LandingScanner() {
+  const [step, setStep] = useState<Step>("start");
+  const [side, setSide] = useState<Side>("front");
+  const [progress, setProgress] = useState({ percent: 0, label: "" });
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<CardDraft | null>(null);
+  const [suggestedIndustry, setSuggestedIndustry] = useState("other");
+  const [fieldNotes, setFieldNotes] = useState<CardFieldNotes>({});
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+  const [front, setFront] = useState<CapturedImage | null>(null);
+  const [back, setBack] = useState<CapturedImage | null>(null);
+  /** Uploaded photo waiting to be cropped */
+  const [cropSource, setCropSource] = useState<HTMLCanvasElement | null>(null);
+
+  // Keep latest image URLs so they can be released on unmount
+  const urlsRef = useRef<string[]>([]);
+  useEffect(() => () => urlsRef.current.forEach((url) => URL.revokeObjectURL(url)), []);
+
+  function releaseImages() {
+    urlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    urlsRef.current = [];
+    setFront(null);
+    setBack(null);
+  }
+
+  function openCamera(nextSide: Side) {
+    setSide(nextSide);
+    setError(null);
+    setStep("camera");
+    warmUpOcr();
+  }
+
+  /** Gallery photo: show the crop screen first */
+  function openCropper(canvas: HTMLCanvasElement, uploadSide: Side) {
+    warmUpOcr();
+    setSide(uploadSide);
+    setError(null);
+    setCropSource(canvas);
+    setStep("crop");
+  }
+
+  function reset() {
+    releaseImages();
+    setDraft(null);
+    setFieldNotes({});
+    setPhotoNote(null);
+    setError(null);
+    setStep("start");
+  }
+
+  async function handleImage(canvas: HTMLCanvasElement, imageSide: Side = side) {
+    setStep("processing");
+    setProgress({ percent: 0, label: "" });
+    setError(null);
+
+    try {
+      const blob = await canvasToBlob(canvas);
+      const image = { blob, url: URL.createObjectURL(blob) };
+      urlsRef.current.push(image.url);
+      const warning = photoWarning(canvas);
+      const onProgress = (percent: number, label: string) => setProgress({ percent, label });
+
+      let foundText: boolean;
+      if (imageSide === "front" || !draft) {
+        const result = await scanCardFront(canvas, onProgress);
+        setFront(image);
+        setDraft(result.draft);
+        setFieldNotes(result.notes);
+        setSuggestedIndustry(result.draft.industrySlug);
+        setPhotoNote(warning);
+        foundText = Boolean(result.draft.rawText);
+      } else {
+        const result = await scanCardBack(canvas, draft, onProgress);
+        setBack(image);
+        setDraft(result.draft);
+        setFieldNotes((current) => ({ ...current, ...result.notes }));
+        if (warning) setPhotoNote(`Back side: ${warning}`);
+        foundText = Boolean(result.text.trim());
+      }
+
+      if (!foundText) {
+        setError("No text was found. Fill in the details manually, or scan again in better light.");
+      }
+      setStep("review");
+    } catch (cause) {
+      console.error("Card scan failed:", cause);
+      setError("Could not read the card. Check your internet connection (needed the first time) and try again.");
+      setStep(draft ? "review" : "start");
+    }
+  }
+
+  /** The user changed a field: it no longer needs the "please check" highlight */
+  function handleDraftChange(next: CardDraft) {
+    if (draft) {
+      const changed = (Object.keys(next) as (keyof CardDraft)[]).filter((key) => next[key] !== draft[key]);
+      if (changed.some((key) => key in fieldNotes)) {
+        setFieldNotes((current) => {
+          const copy = { ...current };
+          changed.forEach((key) => delete copy[key as CardDraftField]);
+          return copy;
+        });
+      }
+    }
+    setDraft(next);
+  }
+
+  return (
+    <section id="scan" className={styles.scanner} aria-labelledby="landing-scanner-title">
+      <div className={styles.inner}>
+        <header className={styles.header}>
+          <p className={styles.kicker}>Step 1</p>
+          <h2 id="landing-scanner-title" className={styles.title}>
+            {step === "review"
+              ? "Check the details"
+              : step === "crop"
+                ? "Crop the card"
+                : "Scan a business card"}
+          </h2>
+          {step === "start" && (
+            <p className={styles.lead}>
+              Point your camera at a card. We&apos;ll read the name, phone, email and
+              address for you and suggest the industry.
+            </p>
+          )}
+        </header>
+
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className={styles.panel}>
+          {step === "start" && (
+            <div className={styles.start}>
+              <div className={styles.illustration} aria-hidden="true">
+                <span className={styles.cardShape}>
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </div>
+
+              <button type="button" className={styles.primary} onClick={() => openCamera("front")}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+                Open Camera
+              </button>
+
+              <ScanUploadButton
+                className={styles.secondary}
+                onImage={(canvas) => openCropper(canvas, "front")}
+                onError={setError}
+              >
+                Upload a photo instead
+              </ScanUploadButton>
+            </div>
+          )}
+
+          {step === "camera" && (
+            <ScanCamera
+              side={side}
+              onCapture={(canvas) => handleImage(straightenCard(canvas), side)}
+              onUpload={(canvas) => openCropper(canvas, side)}
+              onCancel={() => setStep(draft ? "review" : "start")}
+              onError={setError}
+            />
+          )}
+
+          {step === "crop" && cropSource && (
+            <ScanCropper
+              source={cropSource}
+              onConfirm={(cropped) => {
+                setCropSource(null);
+                handleImage(cropped, side);
+              }}
+              onCancel={() => {
+                setCropSource(null);
+                setStep(draft ? "review" : "start");
+              }}
+            />
+          )}
+
+          {step === "processing" && (
+            <div className={styles.processing} role="status" aria-live="polite">
+              <div className={styles.spinner} aria-hidden="true" />
+              <p className={styles.processingTitle}>Reading the {side} of the card…</p>
+              <div className={styles.progressTrack}>
+                <div className={styles.progressBar} style={{ width: `${Math.max(progress.percent, 5)}%` }} />
+              </div>
+              <p className={styles.processingHint}>
+                {progress.percent === 0
+                  ? "Preparing the scanner (first time can take a few seconds)"
+                  : `${progress.label} · ${progress.percent}%`}
+              </p>
+            </div>
+          )}
+
+          {step === "review" && draft && front && (
+            <ScanReviewForm
+              draft={draft}
+              suggestedIndustrySlug={suggestedIndustry}
+              frontImageUrl={front.url}
+              backImageUrl={back?.url ?? null}
+              fieldNotes={fieldNotes}
+              photoNote={photoNote}
+              onChange={handleDraftChange}
+              onAddBack={() => openCamera("back")}
+              onRescan={() => {
+                reset();
+                openCamera("front");
+              }}
+            />
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

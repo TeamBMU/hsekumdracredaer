@@ -1,0 +1,152 @@
+.lightbox {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: #05090f;
+  color: var(--color-white);
+  overflow: hidden;
+}
+
+.lightbox[open] {
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 200ms var(--ease-out);
+}
+
+.lightbox::backdrop {
+  background: #05090f;
+}
+
+/* ---------- Bars ---------- */
+.topBar,
+.bottomBar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.topBar {
+  justify-content: space-between;
+  padding-top: max(var(--space-3), env(safe-area-inset-top));
+}
+
+.bottomBar {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.iconButton {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--color-white);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.iconButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- Stage (zoom area) ---------- */
+.stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none; /* we handle pinch / drag ourselves */
+  cursor: grab;
+  user-select: none;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.zoomLayer {
+  position: absolute;
+  inset: var(--space-3);
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.image {
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* ---------- Bottom controls ---------- */
+.sides {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sideButton {
+  min-width: 76px;
+  min-height: 36px;
+  border-radius: var(--radius-full);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.sideOn {
+  background: var(--color-brand-green);
+  color: var(--color-on-green);
+}
+
+.zoomControls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.zoomValue {
+  min-width: 52px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.hint {
+  width: 100%;
+  text-align: center;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

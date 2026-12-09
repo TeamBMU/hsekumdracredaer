@@ -1,0 +1,123 @@
+.footer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-top: 1px solid var(--color-border);
+  background:
+    radial-gradient(90% 120% at 0% 100%, rgba(139, 183, 43, 0.12) 0%, transparent 55%),
+    radial-gradient(70% 90% at 100% 0%, rgba(18, 31, 47, 0.9) 0%, transparent 60%),
+    #07090c;
+  color: var(--color-white);
+}
+
+/* ---------- Decorative logo bars ---------- */
+.bars {
+  position: absolute;
+  z-index: -1;
+  top: -20%;
+  right: -12%;
+  height: 140%;
+  display: flex;
+  gap: 10px;
+  transform: skewX(-18deg);
+  opacity: 0.1;
+}
+
+.bars span {
+  width: 32px;
+  height: 100%;
+  border-radius: 10px;
+  background: var(--color-brand-green);
+}
+
+/* ---------- Main ---------- */
+.inner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-7) var(--container-pad) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.logo {
+  width: 120px;
+  height: auto;
+}
+
+.tagline {
+  max-width: 30ch;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.links {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.85);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.link:hover {
+  color: var(--color-brand-green);
+}
+
+/* ---------- Bottom bar ---------- */
+.bottom {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-4) var(--container-pad) var(--space-5);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.internal {
+  color: rgba(139, 183, 43, 0.85);
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    width: 130px;
+  }
+
+  .bars {
+    right: 4%;
+    gap: 16px;
+  }
+
+  .bars span {
+    width: 48px;
+  }
+
+  .bottom {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
