@@ -144,7 +144,8 @@ export default function LandingIndustries({ cards, loadFailed = false }: Landing
             </p>
           ) : (
             <p className={styles.lead}>
-              <strong>{cards.length}</strong> cards across <strong>{usedIndustries}</strong> industries
+              <strong>{cards.length}</strong> {cards.length === 1 ? "card" : "cards"} across{" "}
+              <strong>{usedIndustries}</strong> {usedIndustries === 1 ? "industry" : "industries"}
             </p>
           )}
         </header>

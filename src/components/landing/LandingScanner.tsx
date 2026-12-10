@@ -134,7 +134,10 @@ export default function LandingScanner() {
         // The form is long: bring the "saved" message into view
         sectionRef.current?.scrollIntoView({ block: "start" });
       } catch {
-        setSaveError("The card could not be saved. Check your internet connection and try again.");
+        // "new tab": refreshing the page would lose the scan
+        setSaveError(
+          "The card could not be saved. Check your internet connection. If you are logged out, log in again in a new tab, then press Save card.",
+        );
       }
     });
   }

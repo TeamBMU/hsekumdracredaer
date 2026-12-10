@@ -62,7 +62,10 @@ export default function IndustryCardEditForm({ card, onSaved, onCancel }: Indust
         if (result.ok) onSaved(details);
         else setError(result.message);
       } catch {
-        setError("The changes could not be saved. Check your internet connection and try again.");
+        // "new tab": refreshing the page would lose the changes
+        setError(
+          "The changes could not be saved. Check your internet connection. If you are logged out, log in again in a new tab, then press Save.",
+        );
       }
     });
   }

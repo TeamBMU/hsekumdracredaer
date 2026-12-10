@@ -33,7 +33,7 @@ export default function DeletedCards({ cards }: DeletedCardsProps) {
     getDeletedCards()
       .catch((): DeletedCardsResult => ({
         ok: false,
-        message: "Deleted cards could not be loaded. Check your internet connection.",
+        message: "Deleted cards could not be loaded. Check your internet connection, or refresh the page and log in again.",
       }))
       .then((next) => {
         if (!ignore) setResult(next);
@@ -50,7 +50,7 @@ export default function DeletedCards({ cards }: DeletedCardsProps) {
         const answer = await action(id);
         if (!answer.ok) setError(answer.message);
       } catch {
-        setError("That did not work. Check your internet connection and try again.");
+        setError("That did not work. Check your internet connection, or refresh the page and log in again.");
       }
       setConfirmId(null);
       setReloadCount((count) => count + 1);

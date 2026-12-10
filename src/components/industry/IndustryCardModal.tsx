@@ -106,7 +106,7 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
         if (result.ok) onClose();
         else setDeleteError(result.message);
       } catch {
-        setDeleteError("The card could not be deleted. Check your internet connection and try again.");
+        setDeleteError("The card could not be deleted. Check your internet connection, or refresh the page and log in again.");
       }
     });
   }
