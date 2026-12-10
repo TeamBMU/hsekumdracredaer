@@ -128,9 +128,7 @@ export async function getDeletedCards(): Promise<DeletedCardsResult> {
       const eraseTime = new Date(deletedAt).getTime() + DELETED_CARD_DAYS * DAY_MS;
       return {
         id: String(row.id),
-        name: cardTitle(row),
-        // without a name the company is already shown as the title
-        company: row.name ? (row.company as string | null) : null,
+        company: cardTitle(row),
         deletedAt,
         daysLeft: Math.max(0, Math.ceil((eraseTime - now) / DAY_MS)),
       };

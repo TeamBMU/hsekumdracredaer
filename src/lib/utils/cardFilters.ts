@@ -3,14 +3,13 @@ import { cardTitle } from "./cardDisplay";
 import { toDayKey, toMonthKey } from "./formatDate";
 
 /**
- * Search / filter / sort for the industry panel.
+ * Search / filter / sort for the card list.
  * Pure functions - the same rules will be mirrored in Supabase queries
  * once the database is connected.
  */
 
 export const DEFAULT_CARD_FILTERS: CardFilters = {
   search: "",
-  city: "",
   month: "",
   datePreset: "all",
   dateFrom: "",
@@ -22,20 +21,20 @@ function normalise(value: string) {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-/** Does a card match a free-text search (name, company, designation, city, phone, email)? */
+/** Does a card match a free-text search (company, phone, email, website)? */
 export function cardMatchesSearch(card: Card, search: string) {
   const query = normalise(search);
   if (!query) return true;
 
   const haystack = normalise(
-    [card.name, card.company, card.designation, card.city, card.email, card.website, card.address]
+    [cardTitle(card), card.email, card.website]
       .filter(Boolean)
       .join(" "),
   );
   const digits = query.replace(/\D/g, "");
   const phoneDigits = (card.phone ?? "").replace(/\D/g, "");
 
-  // every word must match somewhere ("rahul mumbai" works)
+  // every word must match somewhere ("skyline realty" works)
   const wordsMatch = query.split(" ").every((word) => haystack.includes(word));
   const phoneMatch = digits.length >= 4 && phoneDigits.includes(digits);
   return wordsMatch || phoneMatch;
@@ -56,7 +55,6 @@ export function filterAndSortCards(cards: Card[], filters: CardFilters, today = 
 
   const result = cards.filter((card) => {
     if (!cardMatchesSearch(card, filters.search)) return false;
-    if (filters.city && card.city !== filters.city) return false;
     if (filters.month && toMonthKey(card.createdAt) !== filters.month) return false;
 
     if (startDay || endDay) {
@@ -67,7 +65,6 @@ export function filterAndSortCards(cards: Card[], filters: CardFilters, today = 
     return true;
   });
 
-  // cards without a person's name sort by their company name
   const byName = (a: Card, b: Card) => cardTitle(a).localeCompare(cardTitle(b), "en", { sensitivity: "base" });
   const byDate = (a: Card, b: Card) => a.createdAt.localeCompare(b.createdAt);
 
@@ -96,18 +93,7 @@ export function getMonthOptions(cards: Card[]) {
     .map(([key, count]) => ({ key, count }));
 }
 
-/** Cities that have cards, A-Z: [{ name: "Mumbai", count: 3 }] */
-export function getCityOptions(cards: Card[]) {
-  const counts = new Map<string, number>();
-  cards.forEach((card) => {
-    if (card.city) counts.set(card.city, (counts.get(card.city) ?? 0) + 1);
-  });
-  return [...counts.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, count]) => ({ name, count }));
-}
-
 /** Number of filters in use (search and sort not counted) */
 export function countActiveFilters(filters: CardFilters) {
-  return [filters.city, filters.month, filters.datePreset !== "all"].filter(Boolean).length;
+  return [filters.month, filters.datePreset !== "all"].filter(Boolean).length;
 }

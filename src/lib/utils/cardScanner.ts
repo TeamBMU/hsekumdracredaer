@@ -1,4 +1,5 @@
 import type { CardDraft, CardDraftField, CardFieldNotes } from "@/types/card";
+import { CARD_FIELDS } from "@/constants/cardFields";
 import { detectCardCorners, quadSkew } from "./cardDetect";
 import { lowConfidenceNotes } from "./cardFieldChecks";
 import { mergeBackSide, parseCard } from "./cardTextParser";
@@ -63,11 +64,23 @@ export async function readCardImage(
   return readings.sort((a, b) => readingScore(b) - readingScore(a));
 }
 
-const FILLABLE: CardDraftField[] = ["name", "designation", "company", "phone", "email", "website", "address", "city"];
+const FILLABLE: CardDraftField[] = CARD_FIELDS.map((field) => field.key);
 
 export interface ScanResult {
   draft: CardDraft;
   notes: CardFieldNotes;
+}
+
+/**
+ * Keep only the details the app uses. The parser also finds the name, address
+ * and so on (it needs them to tell which line is the company), but they are
+ * not shown or saved as details.
+ */
+function keepUsedDetails(draft: CardDraft, notes: CardFieldNotes): ScanResult {
+  const kept: CardDraft = { ...draft, name: null, designation: null, address: null, city: null, notes: null };
+  const keptNotes: CardFieldNotes = {};
+  for (const field of FILLABLE) if (notes[field]) keptNotes[field] = notes[field];
+  return { draft: kept, notes: keptNotes };
 }
 
 /** Front of the card: best reading, gaps filled from the other readings */
@@ -88,7 +101,7 @@ export async function scanCardFront(colour: HTMLCanvasElement, onProgress?: Scan
       }
     }
   }
-  return { draft, notes };
+  return keepUsedDetails(draft, notes);
 }
 
 /** Back of the card: fills only what the front didn't have */
@@ -105,7 +118,7 @@ export async function scanCardBack(
   for (const field of FILLABLE) {
     if (!front[field] && merged.draft[field] && checks[field]) notes[field] ??= checks[field];
   }
-  return { ...merged, notes, text: best.text };
+  return { ...keepUsedDetails(merged.draft, notes), text: best.text };
 }
 
 /**

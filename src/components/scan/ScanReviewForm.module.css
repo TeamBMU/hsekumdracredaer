@@ -106,17 +106,6 @@
   color: var(--color-error);
 }
 
-.badge {
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-brand-green-soft);
-  color: var(--color-green-text);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
 .input {
   width: 100%;
   min-height: 48px;
@@ -134,11 +123,6 @@
   outline: none;
   border-color: var(--color-brand-green);
   box-shadow: 0 0 0 3px rgba(139, 183, 43, 0.2);
-}
-
-.textarea {
-  resize: vertical;
-  line-height: 1.4;
 }
 
 /* ---------- "Please check" highlight ---------- */
@@ -170,14 +154,6 @@
   background: var(--color-warning-soft);
   font-size: 0.9rem;
   color: var(--color-warning-text);
-}
-
-.linkButton {
-  align-self: flex-start;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--color-green-text);
-  text-decoration: underline;
 }
 
 /* ---------- Raw OCR text ---------- */
@@ -252,9 +228,6 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  .fieldWide {
-    grid-column: 1 / -1;
-  }
 }
 
 /* ---------- Phones: smaller text ---------- */

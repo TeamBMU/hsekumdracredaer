@@ -2,13 +2,12 @@
 
 import Image from "next/image";
 import type { ChangeEvent, FormEvent } from "react";
-import { INDUSTRIES } from "@/constants/industries";
-import type { CardDraft, CardDraftField, CardFieldNotes } from "@/types/card";
+import { CARD_FIELDS } from "@/constants/cardFields";
+import type { CardDraft, CardFieldNotes } from "@/types/card";
 import styles from "./ScanReviewForm.module.css";
 
 interface ScanReviewFormProps {
   draft: CardDraft;
-  suggestedIndustrySlug: string;
   frontImageUrl: string;
   backImageUrl: string | null;
   /** fields the scanner was unsure about, with the reason */
@@ -24,33 +23,8 @@ interface ScanReviewFormProps {
   onSave: () => void;
 }
 
-const FIELDS: {
-  key: CardDraftField;
-  label: string;
-  type?: string;
-  inputMode?: "email" | "url";
-  multiline?: boolean;
-  autoComplete?: string;
-}[] = [
-  { key: "name", label: "Name", autoComplete: "off" },
-  { key: "designation", label: "Designation" },
-  { key: "company", label: "Company" },
-  { key: "phone", label: "Phone", type: "tel" },
-  // Plain text boxes (with the email / web keyboard on phones): the strict "url" and "email"
-  // types would block saving "www.abc.com" or a slightly misread address
-  { key: "email", label: "Email", inputMode: "email" },
-  { key: "website", label: "Website", inputMode: "url" },
-  { key: "address", label: "Address", multiline: true },
-  { key: "city", label: "City" },
-  { key: "notes", label: "Notes", multiline: true },
-];
-
-/** Fields that must be filled before a card can be saved */
-const REQUIRED_FIELDS: ReadonlySet<CardDraftField> = new Set(["company", "phone"]);
-
 export default function ScanReviewForm({
   draft,
-  suggestedIndustrySlug,
   frontImageUrl,
   backImageUrl,
   fieldNotes,
@@ -63,9 +37,9 @@ export default function ScanReviewForm({
   onSave,
 }: ScanReviewFormProps) {
   function update(key: keyof CardDraft) {
-    return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    return (event: ChangeEvent<HTMLInputElement>) => {
       const value = event.target.value;
-      onChange({ ...draft, [key]: key === "industrySlug" ? value : value || null });
+      onChange({ ...draft, [key]: value || null });
     };
   }
 
@@ -73,9 +47,6 @@ export default function ScanReviewForm({
     event.preventDefault();
     if (!isSaving) onSave();
   }
-
-  const suggestedName =
-    INDUSTRIES.find((industry) => industry.slug === suggestedIndustrySlug)?.name ?? "Other";
 
   return (
     <form className={styles.review} onSubmit={handleSubmit}>
@@ -124,76 +95,33 @@ export default function ScanReviewForm({
         {Object.keys(fieldNotes).length > 0 && " - fields marked “Check” were hard to read or guessed"}.
       </p>
 
-      {/* ---------- Industry ---------- */}
-      <div className={styles.field}>
-        <label htmlFor="scan-industry" className={styles.label}>
-          Industry
-          {draft.industrySlug === suggestedIndustrySlug && (
-            <span className={styles.badge}>Auto-suggested</span>
-          )}
-        </label>
-        <select
-          id="scan-industry"
-          className={styles.input}
-          value={draft.industrySlug}
-          onChange={update("industrySlug")}
-        >
-          {INDUSTRIES.map((industry) => (
-            <option key={industry.slug} value={industry.slug}>
-              {industry.name}
-            </option>
-          ))}
-        </select>
-        {draft.industrySlug !== suggestedIndustrySlug && (
-          <button
-            type="button"
-            className={styles.linkButton}
-            onClick={() => onChange({ ...draft, industrySlug: suggestedIndustrySlug })}
-          >
-            Use suggestion: {suggestedName}
-          </button>
-        )}
-      </div>
-
       {/* ---------- Text fields ---------- */}
       <div className={styles.grid}>
-        {FIELDS.map(({ key, label, type, inputMode, multiline, autoComplete }) => {
+        {CARD_FIELDS.map(({ key, label, type, inputMode, required }) => {
           const id = `scan-${key}`;
           const value = draft[key] ?? "";
           const note = fieldNotes[key];
           const noteId = note ? `${id}-note` : undefined;
           const inputClass = `${styles.input} ${note ? styles.inputCheck : ""}`;
-          const required = REQUIRED_FIELDS.has(key);
           return (
-            <div key={key} className={`${styles.field} ${multiline ? styles.fieldWide : ""}`}>
+            <div key={key} className={styles.field}>
               <label htmlFor={id} className={styles.label}>
                 {label}
                 {required && <span className={styles.required}>*</span>}
                 {note && <span className={styles.checkBadge}>Check</span>}
               </label>
-              {multiline ? (
-                <textarea
-                  id={id}
-                  className={`${inputClass} ${styles.textarea}`}
-                  value={value}
-                  rows={key === "notes" ? 2 : 3}
-                  aria-describedby={noteId}
-                  onChange={update(key)}
-                />
-              ) : (
-                <input
-                  id={id}
-                  className={inputClass}
-                  type={type ?? "text"}
-                  inputMode={inputMode}
-                  autoCapitalize={inputMode ? "none" : undefined}
-                  value={value}
-                  autoComplete={autoComplete}
-                  required={required}
-                  aria-describedby={noteId}
-                  onChange={update(key)}
-                />
-              )}
+              <input
+                id={id}
+                className={inputClass}
+                type={type ?? "text"}
+                inputMode={inputMode}
+                autoCapitalize={inputMode ? "none" : undefined}
+                value={value}
+                autoComplete="off"
+                required={required}
+                aria-describedby={noteId}
+                onChange={update(key)}
+              />
               {note && (
                 <p id={noteId} className={styles.fieldNote}>
                   {note}

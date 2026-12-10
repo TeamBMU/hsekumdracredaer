@@ -3,7 +3,7 @@ import { after, connection } from "next/server";
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import LandingHero from "@/components/landing/LandingHero";
 import LandingScanner from "@/components/landing/LandingScanner";
-import LandingIndustries from "@/components/landing/LandingIndustries";
+import LandingCards from "@/components/landing/LandingCards";
 import LandingFooter from "@/components/landing/LandingFooter";
 import { getCards } from "@/lib/supabase/getCards";
 import { eraseExpiredCards } from "@/lib/supabase/supabaseAdmin";
@@ -36,7 +36,7 @@ export default async function HomePage() {
       <main>
         <LandingHero />
         <LandingScanner />
-        <LandingIndustries cards={cards} loadFailed={loadFailed} />
+        <LandingCards cards={cards} loadFailed={loadFailed} />
       </main>
       <LandingFooter />
     </>

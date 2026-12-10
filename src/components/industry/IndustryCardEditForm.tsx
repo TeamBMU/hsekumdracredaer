@@ -2,33 +2,19 @@
 
 import { useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import { updateCard } from "@/app/actions/manageCard";
-import { INDUSTRIES } from "@/constants/industries";
-import type { Card, CardDetails, CardDraftField } from "@/types/card";
+import { CARD_FIELDS } from "@/constants/cardFields";
+import type { Card, CardDetails } from "@/types/card";
 import styles from "./IndustryCardEditForm.module.css";
 
 interface IndustryCardEditFormProps {
   card: Card;
-  onSaved: (details: CardDetails) => void;
+  onSaved: () => void;
   onCancel: () => void;
 }
 
-const FIELDS: { key: CardDraftField; label: string; type?: string; inputMode?: "email" | "url"; multiline?: boolean }[] = [
-  { key: "name", label: "Name" },
-  { key: "designation", label: "Designation" },
-  { key: "company", label: "Company" },
-  { key: "phone", label: "Phone", type: "tel" },
-  { key: "email", label: "Email", inputMode: "email" },
-  { key: "website", label: "Website", inputMode: "url" },
-  { key: "address", label: "Address", multiline: true },
-  { key: "city", label: "City" },
-  { key: "notes", label: "Notes", multiline: true },
-];
-
-/** Fields that must be filled (same as the scan form) */
-const REQUIRED_FIELDS: ReadonlySet<CardDraftField> = new Set(["company", "phone"]);
-
 /** The "Edit" view inside the card popup */
 export default function IndustryCardEditForm({ card, onSaved, onCancel }: IndustryCardEditFormProps) {
+  // Older cards may hold details that are no longer shown (name, address...): they are kept as they are
   const [details, setDetails] = useState<CardDetails>({
     name: card.name,
     designation: card.designation,
@@ -38,14 +24,13 @@ export default function IndustryCardEditForm({ card, onSaved, onCancel }: Indust
     website: card.website,
     address: card.address,
     city: card.city,
-    industrySlug: card.industrySlug,
     notes: card.notes,
   });
   const [error, setError] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
 
   function update(key: keyof CardDetails) {
-    return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    return (event: ChangeEvent<HTMLInputElement>) => {
       const value = event.target.value;
       setDetails((current) => ({ ...current, [key]: value }));
     };
@@ -59,7 +44,7 @@ export default function IndustryCardEditForm({ card, onSaved, onCancel }: Indust
     startSaving(async () => {
       try {
         const result = await updateCard(card.id, details);
-        if (result.ok) onSaved(details);
+        if (result.ok) onSaved();
         else setError(result.message);
       } catch {
         // "new tab": refreshing the page would lose the changes
@@ -72,52 +57,24 @@ export default function IndustryCardEditForm({ card, onSaved, onCancel }: Indust
 
   return (
     <form className={styles.cardEditForm} onSubmit={handleSubmit}>
-      <div className={styles.cardEditField}>
-        <label htmlFor="card-edit-industry" className={styles.cardEditLabel}>
-          Industry
-        </label>
-        <select
-          id="card-edit-industry"
-          className={styles.cardEditInput}
-          value={details.industrySlug}
-          onChange={update("industrySlug")}
-        >
-          {INDUSTRIES.map((industry) => (
-            <option key={industry.slug} value={industry.slug}>
-              {industry.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {FIELDS.map(({ key, label, type, inputMode, multiline }) => {
+      {CARD_FIELDS.map(({ key, label, type, inputMode, required }) => {
         const id = `card-edit-${key}`;
         return (
           <div key={key} className={styles.cardEditField}>
             <label htmlFor={id} className={styles.cardEditLabel}>
               {label}
-              {REQUIRED_FIELDS.has(key) && <span className={styles.cardEditRequiredMark}>*</span>}
+              {required && <span className={styles.cardEditRequiredMark}>*</span>}
             </label>
-            {multiline ? (
-              <textarea
-                id={id}
-                className={`${styles.cardEditInput} ${styles.cardEditTextarea}`}
-                rows={2}
-                value={details[key] ?? ""}
-                onChange={update(key)}
-              />
-            ) : (
-              <input
-                id={id}
-                className={styles.cardEditInput}
-                type={type ?? "text"}
-                inputMode={inputMode}
-                autoComplete="off"
-                required={REQUIRED_FIELDS.has(key)}
-                value={details[key] ?? ""}
-                onChange={update(key)}
-              />
-            )}
+            <input
+              id={id}
+              className={styles.cardEditInput}
+              type={type ?? "text"}
+              inputMode={inputMode}
+              autoComplete="off"
+              required={required}
+              value={details[key] ?? ""}
+              onChange={update(key)}
+            />
           </div>
         );
       })}

@@ -13,7 +13,6 @@ export interface Card {
   address: string | null;
   /** City detected from the address printed on the card */
   city: string | null;
-  industrySlug: string;
   notes: string | null;
   /** Storage paths in the private `card-images` bucket (WebP) */
   frontImagePath: string;
@@ -55,7 +54,7 @@ export type CardDraft = Omit<
 export type CardDetails = Omit<CardDraft, "rawText">;
 
 /** Text fields of a draft shown in the review form */
-export type CardDraftField = Exclude<keyof CardDraft, "industrySlug" | "rawText">;
+export type CardDraftField = Exclude<keyof CardDraft, "rawText">;
 
 /**
  * Fields the scanner is unsure about, with a short reason
@@ -72,8 +71,7 @@ export const DELETED_CARD_DAYS = 30;
 /** A card in the "Deleted cards" list */
 export interface DeletedCard {
   id: string;
-  name: string;
-  company: string | null;
+  company: string;
   deletedAt: string;
   /** Days until it is erased for good */
   daysLeft: number;
@@ -88,8 +86,6 @@ export type CardDatePreset = "all" | "today" | "7d" | "30d" | "custom";
 
 export interface CardFilters {
   search: string;
-  /** City name, or "" for all */
-  city: string;
   /** "YYYY-MM", or "" for all */
   month: string;
   datePreset: CardDatePreset;

@@ -9,7 +9,7 @@ const PAGE_SIZE = 1000;
 
 // raw_text is left out on purpose: lists don't need it, and it is personal data
 const CARD_COLUMNS =
-  "id, name, designation, company, phone, email, website, address, city, industry_slug, notes, front_image_path, back_image_path, created_at, updated_at";
+  "id, name, designation, company, phone, email, website, address, city, notes, front_image_path, back_image_path, created_at, updated_at";
 
 interface CardRow {
   id: string;
@@ -21,7 +21,6 @@ interface CardRow {
   website: string | null;
   address: string | null;
   city: string | null;
-  industry_slug: string;
   notes: string | null;
   front_image_path: string;
   back_image_path: string | null;
@@ -85,7 +84,7 @@ export async function getCards(): Promise<Card[]> {
   const links = await signPhotoLinks(supabase, paths);
   const linkOf = (path: string | null) => (path ? (links.get(path) ?? null) : null);
 
-  // Database names (industry_slug) -> app names (industrySlug)
+  // Database names (created_at) -> app names (createdAt)
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -97,7 +96,6 @@ export async function getCards(): Promise<Card[]> {
     website: row.website,
     address: row.address,
     city: row.city,
-    industrySlug: row.industry_slug,
     notes: row.notes,
     frontImagePath: row.front_image_path,
     backImagePath: row.back_image_path,

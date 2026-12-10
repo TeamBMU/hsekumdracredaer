@@ -26,7 +26,7 @@ export default function DeletedCards({ cards }: DeletedCardsProps) {
   const [error, setError] = useState<string | null>(null);
   const [isWorking, startWorking] = useTransition();
 
-  // Loaded only when opened, so deleted people's names aren't sent on every visit
+  // Loaded only when opened, so deleted cards' details aren't sent on every visit
   useEffect(() => {
     if (!isOpen) return;
     let ignore = false;
@@ -93,8 +93,7 @@ export default function DeletedCards({ cards }: DeletedCardsProps) {
               {result.cards.map((card) => (
                 <li key={card.id} className={styles.deletedCardRow}>
                   <div className={styles.deletedCardText}>
-                    <p className={styles.deletedCardName}>{card.name}</p>
-                    {card.company && <p className={styles.deletedCardCompany}>{card.company}</p>}
+                    <p className={styles.deletedCardName}>{card.company}</p>
                     <p className={styles.deletedCardDates}>
                       Deleted {formatDate(card.deletedAt)} · {timeLeft(card.daysLeft)}
                     </p>
@@ -129,7 +128,7 @@ export default function DeletedCards({ cards }: DeletedCardsProps) {
                         className={styles.deletedCardPlainButton}
                         onClick={() => run(restoreCard, card.id)}
                         disabled={isWorking}
-                        aria-label={`Restore ${card.name}`}
+                        aria-label={`Restore ${card.company}`}
                       >
                         Restore
                       </button>
@@ -138,7 +137,7 @@ export default function DeletedCards({ cards }: DeletedCardsProps) {
                         className={styles.deletedCardDangerButton}
                         onClick={() => setConfirmId(card.id)}
                         disabled={isWorking}
-                        aria-label={`Delete ${card.name} forever`}
+                        aria-label={`Delete ${card.company} forever`}
                       >
                         Delete forever
                       </button>
