@@ -1,112 +1,98 @@
-import type { Worker } from "tesseract.js";
+import type { OcrFiles, OcrReply, OcrRequest, OcrResult, OcrWord } from "@/lib/ocr/ocrMessages";
+import { detectionInputSize } from "@/lib/ocr/ocrTextDetection";
+
+export type { OcrResult, OcrWord };
 
 /**
- * Tesseract.js wrapper. The OCR engine (~10 MB with English data) is loaded
- * only when first needed and then reused for every scan.
+ * PaddleOCR, running in the browser. The engine and its two models are
+ * downloaded from our own site when first needed, kept by the browser's
+ * cache, and reused for every scan.
  */
 
-export type OcrProgressHandler = (progress: number, status: string) => void;
+export type OcrProgressHandler = (progress: number) => void;
 
-/** "eng" = English only; "eng+hin" = English + Hindi (bigger download, a bit slower) */
-export type OcrLanguages = "eng" | "eng+hin";
-
-export interface OcrWord {
-  text: string;
-  /** 0-100 */
-  confidence: number;
-  /** height of the word box in pixels */
-  height: number;
-}
-
-export interface OcrResult {
-  text: string;
-  /** 0-100, average over the page */
-  confidence: number;
-  words: OcrWord[];
-}
-
-export interface ReadOptions {
-  /** "auto" = normal page layout; "sparse" = find text anywhere, in any order */
-  layout?: "auto" | "sparse";
+interface Job {
+  resolve: (result: OcrResult) => void;
+  reject: (error: Error) => void;
   onProgress?: OcrProgressHandler;
 }
 
-let workerPromise: Promise<Worker> | null = null;
-let workerLanguages: OcrLanguages = "eng";
-let wantedLanguages: OcrLanguages = "eng";
-let progressHandler: OcrProgressHandler | null = null;
+let readerPromise: Promise<Worker> | null = null;
+let nextJob = 1;
+const jobs = new Map<number, Job>();
 
-function getWorker(): Promise<Worker> {
-  if (!workerPromise) {
-    const languages = wantedLanguages;
-    workerPromise = (async () => {
-      const { createWorker, PSM } = await import("tesseract.js");
-      const worker = await createWorker(languages, undefined, {
-        logger: (m) => progressHandler?.(m.progress, m.status),
-      });
-      await worker.setParameters({
-        tessedit_pageseg_mode: PSM.AUTO,
-        preserve_interword_spaces: "1",
-        user_defined_dpi: "300",
-      });
-      workerLanguages = languages;
-      return worker;
-    })().catch((error) => {
-      workerPromise = null; // allow a retry
-      throw error;
-    });
-  }
-  return workerPromise;
+function ocrFiles(): OcrFiles {
+  const absolute = (url: URL) => new URL(url.href, window.location.href).href;
+  return {
+    engine: absolute(new URL("onnxruntime-web/ort-wasm-simd-threaded.wasm", import.meta.url)),
+    detection: absolute(new URL("../ocr/models/pp-ocrv5-text-detection.onnx", import.meta.url)),
+    recognition: absolute(new URL("../ocr/models/pp-ocrv5-english-recognition.onnx", import.meta.url)),
+  };
 }
 
-/** Choose the card languages. The engine reloads on the next scan if this changed. */
-export function setOcrLanguages(languages: OcrLanguages): void {
-  wantedLanguages = languages;
-  if (workerPromise && workerLanguages !== languages) {
-    const old = workerPromise;
-    workerPromise = null;
-    old.then((worker) => worker.terminate()).catch(() => {});
-  }
+const send = (worker: Worker, message: OcrRequest, transfer: Transferable[] = []) =>
+  worker.postMessage(message, transfer);
+
+function getReader(): Promise<Worker> {
+  readerPromise ??= new Promise<Worker>((resolve, reject) => {
+    const worker = new Worker(new URL("../ocr/ocrWorker.ts", import.meta.url), { type: "module" });
+
+    /** The worker is broken: fail whatever is waiting, and start fresh next time */
+    const giveUp = (message: string) => {
+      const error = new Error(message);
+      readerPromise = null;
+      worker.terminate();
+      reject(error);
+      jobs.forEach((job) => job.reject(error));
+      jobs.clear();
+    };
+
+    worker.onerror = (event) => giveUp(event.message || "The card reader could not start");
+    worker.onmessage = ({ data }: MessageEvent<OcrReply>) => {
+      if (data.type === "ready") return resolve(worker);
+      if (data.id === undefined) return giveUp(data.type === "failed" ? data.message : "Unexpected reply");
+      const job = jobs.get(data.id);
+      if (data.type === "progress") return job?.onProgress?.(data.value);
+      jobs.delete(data.id);
+      if (data.type === "done") job?.resolve(data.result);
+      else job?.reject(new Error(data.message));
+    };
+    send(worker, { type: "load", files: ocrFiles() });
+  });
+  return readerPromise;
 }
 
 /** Start loading the OCR engine in the background (e.g. when the camera opens) */
 export function warmUpOcr(): void {
-  getWorker().catch(() => {
+  getReader().catch(() => {
     /* surfaced again on the real scan */
   });
 }
 
-/** Read all text (with per-word confidence) from a prepared card image */
-export async function readCardText(
-  image: HTMLCanvasElement,
-  { layout = "auto", onProgress }: ReadOptions = {},
-): Promise<OcrResult> {
-  progressHandler = onProgress ?? null;
-  try {
-    const worker = await getWorker();
-    const { PSM } = await import("tesseract.js");
-    await worker.setParameters({
-      tessedit_pageseg_mode: layout === "sparse" ? PSM.SPARSE_TEXT : PSM.AUTO,
-    });
-    // rotateAuto: Tesseract measures the text angle and straightens slightly tilted cards
-    const { data } = await worker.recognize(image, { rotateAuto: true }, { text: true, blocks: true });
+function pixelsOf(source: HTMLCanvasElement, width: number, height: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("Canvas is not supported on this device.");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, width, height);
+  return ctx.getImageData(0, 0, width, height).data;
+}
 
-    const words: OcrWord[] = [];
-    for (const block of data.blocks ?? []) {
-      for (const paragraph of block.paragraphs) {
-        for (const line of paragraph.lines) {
-          for (const word of line.words) {
-            words.push({
-              text: word.text,
-              confidence: word.confidence,
-              height: word.bbox.y1 - word.bbox.y0,
-            });
-          }
-        }
-      }
-    }
-    return { text: data.text, confidence: data.confidence, words };
-  } finally {
-    progressHandler = null;
-  }
+/** Read all text (with per-word confidence) from a card image */
+export async function readCardText(image: HTMLCanvasElement, onProgress?: OcrProgressHandler): Promise<OcrResult> {
+  const worker = await getReader();
+  const size = detectionInputSize({ width: image.width, height: image.height });
+  const pixels = pixelsOf(image, image.width, image.height);
+  const small = pixelsOf(image, size.width, size.height);
+  return new Promise((resolve, reject) => {
+    const id = nextJob++;
+    jobs.set(id, { resolve, reject, onProgress });
+    send(
+      worker,
+      { type: "read", id, pixels, width: image.width, height: image.height, small, smallWidth: size.width, smallHeight: size.height },
+      [pixels.buffer, small.buffer],
+    );
+  });
 }

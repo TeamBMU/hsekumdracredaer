@@ -6,10 +6,8 @@
  */
 
 import {
-  estimateSkewAngle,
   flattenLighting,
   invert,
-  lightingEvenness,
   meanBrightness,
   rgbaToGray,
   stretchContrast,
@@ -31,11 +29,8 @@ export interface Point {
 /** Card corners in order: top-left, top-right, bottom-right, bottom-left */
 export type Quad = [Point, Point, Point, Point];
 
-/** Ideal width for OCR - Tesseract reads best around 1200-1800 px wide */
+/** Width of the card image given to the OCR engine */
 export const OCR_TARGET_WIDTH = 1600;
-
-/** Largest OCR image (when small text is enlarged) */
-export const OCR_MAX_WIDTH = 3200;
 
 /** Max width of the colour image kept for preview / upload */
 const PREVIEW_MAX_WIDTH = 2000;
@@ -216,12 +211,6 @@ export function warpQuadToCanvas(
  * OCR versions of a card photo
  * ------------------------------------------------------------------------- */
 
-export type OcrImageStyle =
-  /** grayscale + contrast (best for clean, evenly lit cards) */
-  | "plain"
-  /** shadows and uneven light removed first */
-  | "flattened";
-
 /**
  * Is this a dark card (light text on a dark background)?
  * Judged on the middle of the image - that is the card itself, even when
@@ -240,26 +229,27 @@ function isDarkCard(gray: GrayImage) {
   return count ? sum / count < 110 : meanBrightness(gray) < 110;
 }
 
+/** The colour photo at a good size for OCR */
+export function resizeForOcr(colour: HTMLCanvasElement): HTMLCanvasElement {
+  const width = Math.min(OCR_TARGET_WIDTH, colour.width * 3);
+  const { canvas, ctx } = createCanvas(width, (colour.height * width) / colour.width);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(colour, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /**
- * Build an OCR-ready grayscale copy of a card photo.
- * Dark cards (light text) are inverted so the text is always dark on light;
- * `flip` reverses that choice (used as a last try when nothing was found).
- * `width` lets the caller enlarge small text.
+ * A grayscale copy of the card with shadows and uneven light removed, for
+ * cards that were hard to read in colour. Dark cards (light text) are inverted
+ * so the text is dark on light; `flip` reverses that choice.
  */
-export function prepareForOcr(
-  colour: HTMLCanvasElement,
-  style: OcrImageStyle = "plain",
-  width: number = OCR_TARGET_WIDTH,
-  flip = false,
-  /** text angle from measureTextAngle - the image is turned back by this much */
-  angle = 0,
-): HTMLCanvasElement {
-  const targetWidth = Math.min(width, colour.width * 3, OCR_MAX_WIDTH);
-  const gray = sourceToGray(colour, colour.width, colour.height, targetWidth);
+export function prepareForOcr(colour: HTMLCanvasElement, flip = false): HTMLCanvasElement {
+  const width = Math.min(OCR_TARGET_WIDTH, colour.width * 3);
+  const gray = sourceToGray(colour, colour.width, colour.height, width);
 
   if (isDarkCard(gray) !== flip) invert(gray);
-  if (style === "flattened") flattenLighting(gray);
-  stretchContrast(gray, style === "flattened" ? 0.01 : 0.02, 0.98);
+  flattenLighting(gray);
+  stretchContrast(gray, 0.01, 0.98);
 
   const { canvas, ctx } = createCanvas(gray.width, gray.height);
   const image = ctx.createImageData(gray.width, gray.height);
@@ -271,47 +261,7 @@ export function prepareForOcr(
     image.data[o + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
-  return Math.abs(angle) >= MIN_STRAIGHTEN_ANGLE ? rotateCanvas(canvas, -angle) : canvas;
-}
-
-/** Text tilted less than this (degrees) is read as it is */
-const MIN_STRAIGHTEN_ANGLE = 0.8;
-
-/** Turn a canvas by `degrees` (clockwise), growing it so no corner is cut; new area is white */
-function rotateCanvas(source: HTMLCanvasElement, degrees: number) {
-  const radians = (degrees * Math.PI) / 180;
-  const sin = Math.abs(Math.sin(radians));
-  const cos = Math.abs(Math.cos(radians));
-  const { canvas, ctx } = createCanvas(
-    source.width * cos + source.height * sin,
-    source.width * sin + source.height * cos,
-  );
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.imageSmoothingQuality = "high";
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate(radians);
-  ctx.drawImage(source, -source.width / 2, -source.height / 2);
   return canvas;
-}
-
-/**
- * Angle of the text on the card (degrees), measured on a small, cleaned-up
- * copy. Cards photographed slightly turned are straightened before reading.
- */
-export function measureTextAngle(colour: HTMLCanvasElement): number {
-  const gray = sourceToGray(colour, colour.width, colour.height, Math.min(500, colour.width));
-  if (isDarkCard(gray)) invert(gray);
-  flattenLighting(gray);
-  stretchContrast(gray, 0.01, 0.98);
-  return estimateSkewAngle(gray);
-}
-
-/** How evenly the card is lit (1 = even, lower = shadows), measured on a small copy */
-export function measureLighting(colour: HTMLCanvasElement): number {
-  const gray = sourceToGray(colour, colour.width, colour.height, Math.min(400, colour.width));
-  if (isDarkCard(gray)) invert(gray);
-  return lightingEvenness(gray);
 }
 
 /** Canvas -> Blob (WebP where the browser supports it, else JPEG) */

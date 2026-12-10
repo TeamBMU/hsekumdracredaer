@@ -3,45 +3,28 @@ import { detectCardCorners, quadSkew } from "./cardDetect";
 import { lowConfidenceNotes } from "./cardFieldChecks";
 import { mergeBackSide, parseCard } from "./cardTextParser";
 import {
-  OCR_MAX_WIDTH,
-  OCR_TARGET_WIDTH,
-  measureLighting,
-  measureTextAngle,
   prepareForOcr,
+  resizeForOcr,
   warpQuadToCanvas,
-  type OcrImageStyle,
 } from "./imagePreprocess";
-import { readCardText, type OcrResult, type OcrWord } from "./ocrReader";
+import { readCardText, type OcrResult } from "./ocrReader";
 
 /**
  * The full "photo -> filled-in fields" pipeline:
- * 1. measure the text angle and the lighting; straighten a turned card
- * 2. read the card normally
- * 3. if the reading was unsure or the light uneven: read again with shadows
- *    removed (and small text enlarged), then with "find text anywhere"
- *    layout if still unsure, then with light/dark swapped if nothing was found
+ * 1. read the colour photo (PaddleOCR handles turned cards and dark cards itself)
+ * 2. if the reading was unsure: read again with shadows
+ *    removed
+ * 3. if almost nothing was found: read again with light/dark swapped
  * 4. keep the best reading, fill gaps from the others
  * 5. flag fields that were hard to read or guessed
  */
 
 export type ScanProgressHandler = (percent: number, label: string) => void;
 
-/** Page confidence (0-100) at which one reading is trusted without a second one */
-const CONFIDENT_READING = 88;
-/** Below this, also try the "text anywhere" layout */
-const UNSURE_READING = 70;
-/** Darkest / brightest paper area below this = a shadow across the card */
-const EVEN_LIGHTING = 0.75;
+/** Confidence (0-100) at which one reading is trusted without a second one */
+const CONFIDENT_READING = 93;
 /** Reading score (≈ confidently read letters) that means "basically nothing found" */
 const NEARLY_NOTHING = 25;
-/** Word height (px) below which text is enlarged for a second reading */
-const SMALL_TEXT_HEIGHT = 22;
-const TARGET_TEXT_HEIGHT = 30;
-
-interface Reading extends OcrResult {
-  style: OcrImageStyle;
-  width: number;
-}
 
 /** Roughly "how many letters were read confidently" - used to pick the best reading */
 function readingScore(result: OcrResult) {
@@ -51,70 +34,29 @@ function readingScore(result: OcrResult) {
   }, 0);
 }
 
-function medianWordHeight(words: OcrWord[]) {
-  const heights = words
-    .filter((word) => word.confidence >= 60 && word.text.replace(/[^a-z0-9]/gi, "").length >= 3)
-    .map((word) => word.height)
-    .sort((a, b) => a - b);
-  return heights.length ? heights[Math.floor(heights.length / 2)] : 0;
-}
-
 /** Read a card photo, re-reading in other ways when the first result is unsure */
 export async function readCardImage(
   colour: HTMLCanvasElement,
   onProgress?: ScanProgressHandler,
-): Promise<Reading[]> {
-  const readings: Reading[] = [];
-  const read = async (
-    style: OcrImageStyle,
-    width: number,
-    layout: "auto" | "sparse",
-    from: number,
-    to: number,
-    label: string,
-    flip = false,
-  ) => {
+): Promise<OcrResult[]> {
+  const readings: OcrResult[] = [];
+  const read = async (image: HTMLCanvasElement, from: number, to: number, label: string) => {
     onProgress?.(from, label);
-    const result = await readCardText(prepareForOcr(colour, style, width, flip, angle), {
-      layout,
-      onProgress: (value, status) => {
-        if (status === "recognizing text") onProgress?.(Math.round(from + value * (to - from)), label);
-      },
-    });
-    // nothing read = nothing to be confident about (Tesseract reports high
-    // confidence for an empty page)
-    const confidence = result.text.trim() ? result.confidence : 0;
-    const reading = { ...result, confidence, style, width };
+    const reading = await readCardText(image, (value) =>
+      onProgress?.(Math.round(from + value * (to - from)), label),
+    );
     readings.push(reading);
     return reading;
   };
 
-  // Cards photographed slightly turned are straightened before reading
-  const angle = measureTextAngle(colour);
-  // A shadow across the card: the first reading can be confident about the lit
-  // part and simply miss the dark part, so always read the shadow-free version too
-  const unevenLight = measureLighting(colour) < EVEN_LIGHTING;
-
-  const first = await read("plain", OCR_TARGET_WIDTH, "auto", 0, 55, "Reading the card");
-
-  const textHeight = medianWordHeight(first.words);
-  const width =
-    textHeight && textHeight < SMALL_TEXT_HEIGHT
-      ? Math.min(OCR_MAX_WIDTH, Math.round((OCR_TARGET_WIDTH * TARGET_TEXT_HEIGHT) / textHeight))
-      : OCR_TARGET_WIDTH;
-
-  if (unevenLight || first.confidence < CONFIDENT_READING || width !== OCR_TARGET_WIDTH) {
-    await read("flattened", width, "auto", 55, 85, "Double-checking hard-to-read parts");
-    const best = [...readings].sort((a, b) => readingScore(b) - readingScore(a))[0];
-    if (best.confidence < UNSURE_READING) {
-      await read(best.style, best.width, "sparse", 85, 99, "Looking for text in other places");
-    }
+  const first = await read(resizeForOcr(colour), 0, 60, "Reading the card");
+  if (first.confidence < CONFIDENT_READING) {
+    await read(prepareForOcr(colour), 60, 90, "Double-checking hard-to-read parts");
   }
 
-  // Almost nothing found: maybe light text was taken for dark (or the other
-  // way round) - one more try with light and dark swapped
+  // Almost nothing found: one more try with light and dark swapped
   if (Math.max(...readings.map(readingScore)) < NEARLY_NOTHING) {
-    await read("flattened", width, "auto", 90, 99, "Trying once more", true);
+    await read(prepareForOcr(colour, true), 90, 99, "Trying once more");
   }
 
   onProgress?.(100, "Done");

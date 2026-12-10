@@ -296,7 +296,7 @@ export function parseCard(rawText: string): ParsedCard {
   // Lines that are only contact details are not candidates for name/company/address
   const isContactLine = (line: string) =>
     /@/.test(line) ||
-    /^(?:www\.|https?:)/i.test(line) ||
+    /^(?:\w\s+)?(?:www\.|https?:)/i.test(line) || // also a label that lost its colon: "W www..."
     BARE_DOMAIN_LINE.test(line) ||
     // phone line: many digits, and not an address line with a PIN code
     (line.replace(/[^0-9]/g, "").length >= 8 && !isAddressLine(line));

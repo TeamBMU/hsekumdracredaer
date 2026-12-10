@@ -2,7 +2,7 @@ import type { CardDraft, CardDraftField, CardFieldNotes } from "@/types/card";
 import type { OcrWord } from "./ocrReader";
 
 /** Words read with less confidence than this (0-100) are flagged for checking */
-const LOW_CONFIDENCE = 70;
+const LOW_CONFIDENCE = 90;
 
 const CHECKED_FIELDS: CardDraftField[] = [
   "name", "designation", "company", "phone", "email", "website", "address",

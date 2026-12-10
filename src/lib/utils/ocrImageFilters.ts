@@ -80,18 +80,6 @@ function paperGrid(image: GrayImage): PaperGrid {
   return { grid, gw, gh, block };
 }
 
-/**
- * How evenly lit the card is: darkest paper area / brightest paper area
- * (1 = perfectly even, 0.4 = a strong shadow across part of the card).
- */
-export function lightingEvenness(image: GrayImage): number {
-  const { grid } = paperGrid(image);
-  const sorted = Array.from(grid).sort((a, b) => a - b);
-  const dark = sorted[Math.floor(sorted.length * 0.1)];
-  const bright = sorted[Math.floor(sorted.length * 0.9)];
-  return bright ? dark / bright : 1;
-}
-
 export function flattenLighting(image: GrayImage): GrayImage {
   const { data, width, height } = image;
   const paper = paperGrid(image);
@@ -140,69 +128,6 @@ export function flattenLighting(image: GrayImage): GrayImage {
     }
   }
   return image;
-}
-
-/**
- * Angle of the text lines in degrees (positive = text rising to the right
- * is rotated clockwise). Expects dark text on a light background.
- *
- * Method: for each candidate angle, project the dark pixels onto rows. When
- * the angle matches the text, each text line lands in a few rows (sharp
- * peaks), which gives the highest "peakiness" score.
- */
-export function estimateSkewAngle(image: GrayImage, maxAngle = 20): number {
-  const { data, width, height } = image;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  // Dark pixels with light paper just above or below = edges of letters.
-  // Big dark areas (photos, coloured panels, table) only count at their rim.
-  const reach = 3;
-  for (let y = reach; y < height - reach; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const i = y * width + x;
-      if (data[i] < 110 && (data[i - reach * width] > 170 || data[i + reach * width] > 170)) {
-        xs.push(x - width / 2);
-        ys.push(y - height / 2);
-      }
-    }
-  }
-  if (xs.length < 50) return 0;
-
-  const size = Math.ceil(Math.hypot(width, height)) + 2;
-  const offset = size / 2;
-  const score = (degrees: number) => {
-    const radians = (degrees * Math.PI) / 180;
-    const sin = Math.sin(radians);
-    const cos = Math.cos(radians);
-    const rows = new Float32Array(size);
-    for (let i = 0; i < xs.length; i++) {
-      const row = Math.round(ys[i] * cos - xs[i] * sin + offset);
-      if (row >= 0 && row < size) rows[row]++;
-    }
-    let total = 0;
-    for (let r = 0; r < size; r++) total += rows[r] * rows[r];
-    return total;
-  };
-
-  // coarse search, then refine around the best angle
-  let best = 0;
-  let bestScore = score(0);
-  for (let degrees = -maxAngle; degrees <= maxAngle; degrees += 1) {
-    const s = score(degrees);
-    if (s > bestScore) {
-      bestScore = s;
-      best = degrees;
-    }
-  }
-  const coarse = best;
-  for (let degrees = coarse - 1; degrees <= coarse + 1; degrees += 0.2) {
-    const s = score(degrees);
-    if (s > bestScore) {
-      bestScore = s;
-      best = degrees;
-    }
-  }
-  return Math.round(best * 10) / 10;
 }
 
 /**
