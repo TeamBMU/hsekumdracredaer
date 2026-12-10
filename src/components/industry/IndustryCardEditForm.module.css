@@ -1,0 +1,83 @@
+/* Edit view inside the card popup (same field look as the scan form) */
+.cardEditForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardEditField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cardEditLabel {
+  display: flex;
+  gap: var(--space-1);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.cardEditRequiredMark {
+  color: var(--color-error);
+}
+
+.cardEditInput {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: #0c0f14;
+  font-size: 1rem; /* 16px stops iOS zooming on focus */
+}
+
+.cardEditInput:focus {
+  outline: none;
+  border-color: var(--color-brand-green);
+  box-shadow: 0 0 0 3px rgba(139, 183, 43, 0.2);
+}
+
+.cardEditTextarea {
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.cardEditError {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(255, 107, 107, 0.3);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-soft);
+  color: #ffb3b3;
+  font-size: 0.9rem;
+}
+
+.cardEditButtons {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: var(--space-3);
+}
+
+.cardEditCancelButton,
+.cardEditSaveButton {
+  min-height: 48px;
+  border-radius: var(--radius-full);
+  font-weight: 700;
+}
+
+.cardEditCancelButton {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
+.cardEditSaveButton {
+  background: var(--color-brand-green);
+  color: var(--color-on-green);
+}
+
+.cardEditCancelButton:disabled,
+.cardEditSaveButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { deleteCard } from "@/app/actions/manageCard";
+import IndustryCardEditForm from "./IndustryCardEditForm";
 import IndustryCardImages from "./IndustryCardImages";
 import IndustryCardLightbox from "./IndustryCardLightbox";
 import { formatDateTime } from "@/lib/utils/formatDate";
@@ -14,7 +16,7 @@ import {
   IconPin,
   IconWhatsApp,
 } from "@/components/common/CommonIcons";
-import type { Card } from "@/types/card";
+import { DELETED_CARD_DAYS, type Card } from "@/types/card";
 import styles from "./IndustryCardModal.module.css";
 
 interface IndustryCardModalProps {
@@ -31,6 +33,10 @@ function withProtocol(url: string) {
 export default function IndustryCardModal({ card, industryName, onClose }: IndustryCardModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, startDeleting] = useTransition();
   const hasPhoto = Boolean(card.images?.front);
   const lightboxImages = [
     { label: "Front", src: card.images?.front ?? null },
@@ -87,6 +93,19 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
     value: <time dateTime={card.createdAt}>{formatDateTime(card.createdAt)}</time>,
   });
 
+  function handleDelete() {
+    setDeleteError(null);
+    startDeleting(async () => {
+      try {
+        const result = await deleteCard(card.id);
+        if (result.ok) onClose();
+        else setDeleteError(result.message);
+      } catch {
+        setDeleteError("The card could not be deleted. Check your internet connection and try again.");
+      }
+    });
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -100,9 +119,13 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
         if (event.currentTarget.open) return;
         onClose();
       }}
+      onCancel={(event) => {
+        // Esc must not throw away an edit
+        if (isEditing && event.target === event.currentTarget) event.preventDefault();
+      }}
       onClick={(event) => {
-        // click on the dark backdrop closes
-        if (event.target === event.currentTarget) onClose();
+        // click on the dark backdrop closes (but must not throw away an edit)
+        if (event.target === event.currentTarget && !isEditing) onClose();
       }}
     >
       <div className={styles.sheet}>
@@ -142,51 +165,113 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
           </div>
         )}
 
-        {/* Quick actions */}
-        <div className={styles.actions}>
-          {firstPhone && (
-            <a className={styles.action} href={`tel:${firstPhone}`}>
-              <IconPhone />
-              Call
-            </a>
-          )}
-          {whatsappNumber && (
-            <a
-              className={styles.action}
-              href={`https://wa.me/${whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <IconWhatsApp />
-              WhatsApp
-            </a>
-          )}
-          {card.email && (
-            <a className={styles.action} href={`mailto:${card.email}`}>
-              <IconMail />
-              Email
-            </a>
-          )}
-        </div>
-
-        {/* All details */}
-        <dl className={styles.details}>
-          {details.map((detail) => (
-            <div key={detail.label} className={styles.detail}>
-              <dt className={styles.detailLabel}>
-                {detail.icon}
-                <span>{detail.label}</span>
-              </dt>
-              <dd className={styles.detailValue}>{detail.value}</dd>
+        {isEditing ? (
+          <IndustryCardEditForm
+            card={card}
+            onCancel={() => setIsEditing(false)}
+            onSaved={(details) => {
+              setIsEditing(false);
+              // The card moved to another industry: it is no longer in this list
+              if (details.industrySlug !== card.industrySlug) onClose();
+            }}
+          />
+        ) : (
+          <>
+            {/* Quick actions */}
+            <div className={styles.actions}>
+              {firstPhone && (
+                <a className={styles.action} href={`tel:${firstPhone}`}>
+                  <IconPhone />
+                  Call
+                </a>
+              )}
+              {whatsappNumber && (
+                <a
+                  className={styles.action}
+                  href={`https://wa.me/${whatsappNumber}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <IconWhatsApp />
+                  WhatsApp
+                </a>
+              )}
+              {card.email && (
+                <a className={styles.action} href={`mailto:${card.email}`}>
+                  <IconMail />
+                  Email
+                </a>
+              )}
             </div>
-          ))}
-        </dl>
 
-        {card.notes && (
-          <div className={styles.notes}>
-            <p className={styles.notesLabel}>Notes</p>
-            <p>{card.notes}</p>
-          </div>
+            {/* All details */}
+            <dl className={styles.details}>
+              {details.map((detail) => (
+                <div key={detail.label} className={styles.detail}>
+                  <dt className={styles.detailLabel}>
+                    {detail.icon}
+                    <span>{detail.label}</span>
+                  </dt>
+                  <dd className={styles.detailValue}>{detail.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {card.notes && (
+              <div className={styles.notes}>
+                <p className={styles.notesLabel}>Notes</p>
+                <p>{card.notes}</p>
+              </div>
+            )}
+
+            {/* Edit / Delete */}
+            <div className={styles.cardManageButtons}>
+              {deleteError && (
+                <p className={styles.cardManageError} role="alert">
+                  {deleteError}
+                </p>
+              )}
+              {isConfirmingDelete ? (
+                <>
+                  <p className={styles.cardManageConfirmText} role="alert">
+                    Delete this card? You can restore it for {DELETED_CARD_DAYS} days.
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.cardPlainButton}
+                    onClick={() => setIsConfirmingDelete(false)}
+                    disabled={isDeleting}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.cardDangerButton}
+                    onClick={handleDelete}
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? "Deleting…" : "Yes, delete"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className={styles.cardPlainButton} onClick={() => setIsEditing(true)}>
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.cardDangerButton}
+                    onClick={() => {
+                      setDeleteError(null);
+                      setIsConfirmingDelete(true);
+                    }}
+                  >
+                    Delete
+                  </button>
+                </>
+              )}
+            </div>
+          </>
         )}
       </div>
 

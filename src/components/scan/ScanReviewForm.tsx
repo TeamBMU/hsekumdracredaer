@@ -15,18 +15,24 @@ interface ScanReviewFormProps {
   fieldNotes: CardFieldNotes;
   /** warning about the photo itself (blurry, dark, glare) */
   photoNote: string | null;
+  isSaving: boolean;
+  /** why the last save failed */
+  saveError: string | null;
   onChange: (draft: CardDraft) => void;
   onAddBack: () => void;
   onRescan: () => void;
+  onSave: () => void;
 }
 
-const FIELDS: { key: CardDraftField; label: string; type?: string; multiline?: boolean; autoComplete?: string }[] = [
+const FIELDS: { key: CardDraftField; label: string; type?: string; inputMode?: "email" | "url"; multiline?: boolean; autoComplete?: string }[] = [
   { key: "name", label: "Name", autoComplete: "off" },
   { key: "designation", label: "Designation" },
   { key: "company", label: "Company" },
   { key: "phone", label: "Phone", type: "tel" },
-  { key: "email", label: "Email", type: "email" },
-  { key: "website", label: "Website", type: "url" },
+  // Plain text boxes (with the email / web keyboard on phones): the strict "url" and "email"
+  // types would block saving "www.abc.com" or a slightly misread address
+  { key: "email", label: "Email", inputMode: "email" },
+  { key: "website", label: "Website", inputMode: "url" },
   { key: "address", label: "Address", multiline: true },
   { key: "city", label: "City" },
   { key: "notes", label: "Notes", multiline: true },
@@ -39,9 +45,12 @@ export default function ScanReviewForm({
   backImageUrl,
   fieldNotes,
   photoNote,
+  isSaving,
+  saveError,
   onChange,
   onAddBack,
   onRescan,
+  onSave,
 }: ScanReviewFormProps) {
   function update(key: keyof CardDraft) {
     return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -52,7 +61,7 @@ export default function ScanReviewForm({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    // Saving is connected in the Supabase task
+    if (!isSaving) onSave();
   }
 
   const suggestedName =
@@ -138,7 +147,7 @@ export default function ScanReviewForm({
 
       {/* ---------- Text fields ---------- */}
       <div className={styles.grid}>
-        {FIELDS.map(({ key, label, type, multiline, autoComplete }) => {
+        {FIELDS.map(({ key, label, type, inputMode, multiline, autoComplete }) => {
           const id = `scan-${key}`;
           const value = draft[key] ?? "";
           const note = fieldNotes[key];
@@ -165,6 +174,7 @@ export default function ScanReviewForm({
                   id={id}
                   className={inputClass}
                   type={type ?? "text"}
+                  inputMode={inputMode}
                   value={value}
                   autoComplete={autoComplete}
                   required={key === "name"}
@@ -190,21 +200,21 @@ export default function ScanReviewForm({
         </details>
       )}
 
+      {saveError && (
+        <p className={styles.photoNote} role="alert">
+          {saveError}
+        </p>
+      )}
+
       {/* ---------- Actions ---------- */}
       <div className={styles.actions}>
-        <button type="button" className={styles.secondary} onClick={onRescan}>
+        <button type="button" className={styles.secondary} onClick={onRescan} disabled={isSaving}>
           Scan again
         </button>
-        <button
-          type="submit"
-          className={styles.primary}
-          disabled
-          title="Saving will be enabled after the database (Supabase) is connected"
-        >
-          Save card
+        <button type="submit" className={styles.primary} disabled={isSaving}>
+          {isSaving ? "Saving…" : "Save card"}
         </button>
       </div>
-      <p className={styles.saveNote}>Saving will be enabled once the database is connected.</p>
     </form>
   );
 }

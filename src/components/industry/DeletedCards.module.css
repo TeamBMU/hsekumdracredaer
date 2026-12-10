@@ -1,0 +1,142 @@
+/* "Deleted cards" button and list, below the industry tiles */
+.deletedCards {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Same look as the "Show all industries" button */
+.deletedCardsToggle {
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  transition:
+    color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+}
+
+.deletedCardsToggle:hover {
+  color: var(--color-green-text);
+  border-color: var(--color-brand-green);
+}
+
+.deletedCardsPanel {
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-gradient), var(--color-surface);
+}
+
+.deletedCardsMessage {
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.deletedCardsError {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(255, 107, 107, 0.3);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-soft);
+  color: #ffb3b3;
+  font-size: 0.9rem;
+}
+
+.deletedCardsList {
+  list-style: none;
+}
+
+.deletedCardRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.deletedCardRow:first-child {
+  padding-top: 0;
+}
+
+.deletedCardRow:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.deletedCardText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.deletedCardName {
+  font-weight: 700;
+}
+
+.deletedCardCompany {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.deletedCardDates {
+  margin-top: var(--space-1);
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.deletedCardActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.deletedCardConfirmText {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  color: var(--color-warning-text);
+}
+
+.deletedCardPlainButton,
+.deletedCardDangerButton {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.deletedCardPlainButton {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
+.deletedCardDangerButton {
+  border: 1px solid rgba(255, 107, 107, 0.4);
+  background: var(--color-error-soft);
+  color: #ffb3b3;
+}
+
+.deletedCardPlainButton:disabled,
+.deletedCardDangerButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (min-width: 768px) {
+  .deletedCardRow {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .deletedCardActions {
+    flex-shrink: 0;
+    grid-template-columns: auto auto;
+  }
+}

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { saveCard } from "@/app/actions/saveCard";
 import ScanCamera from "@/components/scan/ScanCamera";
 import ScanReviewForm from "@/components/scan/ScanReviewForm";
 import ScanUploadButton from "@/components/scan/ScanUploadButton";
 import ScanCropper from "@/components/scan/ScanCropper";
-import { canvasToBlob } from "@/lib/utils/imagePreprocess";
+import { canvasToBlob, cropToCanvas } from "@/lib/utils/imagePreprocess";
 import { photoWarning } from "@/lib/utils/imageQuality";
 import { warmUpOcr } from "@/lib/utils/ocrReader";
 import { scanCardBack, scanCardFront, straightenCard } from "@/lib/utils/cardScanner";
@@ -18,6 +19,39 @@ type Side = "front" | "back";
 interface CapturedImage {
   blob: Blob;
   url: string;
+}
+
+/** Longest side of the photos sent to the server */
+const UPLOAD_MAX_SIDE = 1600;
+/** Per photo, so that front + back + details stay under 1 MB */
+const MAX_UPLOAD_BYTES = 400_000;
+
+/**
+ * Smaller copy of a photo for saving. The server refuses requests over 1 MB
+ * (Next.js limit), and small photos also save faster on mobile data.
+ */
+async function shrinkForUpload(blob: Blob) {
+  const bitmap = await createImageBitmap(blob);
+  const scale = Math.min(1, UPLOAD_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = cropToCanvas(
+    bitmap,
+    { x: 0, y: 0, width: bitmap.width, height: bitmap.height },
+    bitmap.width * scale,
+  );
+  bitmap.close();
+
+  // iPhones can't make WebP here, so they send JPEG; the server converts it to WebP
+  const encode = (type: string, quality: number) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+  let smallest: Blob | null = null;
+  for (const quality of [0.85, 0.7, 0.55, 0.4]) {
+    const webp = await encode("image/webp", quality);
+    const photo = webp?.type === "image/webp" ? webp : await encode("image/jpeg", quality);
+    if (photo && (!smallest || photo.size < smallest.size)) smallest = photo;
+    if (smallest && smallest.size <= MAX_UPLOAD_BYTES) break;
+  }
+  if (!smallest) throw new Error("Could not encode image.");
+  return smallest;
 }
 
 export default function LandingScanner() {
@@ -33,6 +67,11 @@ export default function LandingScanner() {
   const [back, setBack] = useState<CapturedImage | null>(null);
   /** Uploaded photo waiting to be cropped */
   const [cropSource, setCropSource] = useState<HTMLCanvasElement | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  /** Name on the card that was just saved, for the "saved" message */
+  const [savedName, setSavedName] = useState<string | null>(null);
+  const [isSaving, startSaving] = useTransition();
+  const sectionRef = useRef<HTMLElement>(null);
 
   // Keep latest image URLs so they can be released on unmount
   const urlsRef = useRef<string[]>([]);
@@ -48,6 +87,7 @@ export default function LandingScanner() {
   function openCamera(nextSide: Side) {
     setSide(nextSide);
     setError(null);
+    setSavedName(null);
     setStep("camera");
     warmUpOcr();
   }
@@ -57,6 +97,7 @@ export default function LandingScanner() {
     warmUpOcr();
     setSide(uploadSide);
     setError(null);
+    setSavedName(null);
     setCropSource(canvas);
     setStep("crop");
   }
@@ -67,7 +108,34 @@ export default function LandingScanner() {
     setFieldNotes({});
     setPhotoNote(null);
     setError(null);
+    setSaveError(null);
     setStep("start");
+  }
+
+  function handleSave() {
+    if (!draft || !front) return;
+    setSaveError(null);
+
+    startSaving(async () => {
+      try {
+        const formData = new FormData();
+        formData.append("details", JSON.stringify(draft));
+        formData.append("front", await shrinkForUpload(front.blob), "front");
+        if (back) formData.append("back", await shrinkForUpload(back.blob), "back");
+
+        const result = await saveCard(formData);
+        if (!result.ok) {
+          setSaveError(result.message);
+          return;
+        }
+        reset();
+        setSavedName(draft.name.trim());
+        // The form is long: bring the "saved" message into view
+        sectionRef.current?.scrollIntoView({ block: "start" });
+      } catch {
+        setSaveError("The card could not be saved. Check your internet connection and try again.");
+      }
+    });
   }
 
   async function handleImage(canvas: HTMLCanvasElement, imageSide: Side = side) {
@@ -127,7 +195,7 @@ export default function LandingScanner() {
   }
 
   return (
-    <section id="scan" className={styles.scanner} aria-labelledby="landing-scanner-title">
+    <section ref={sectionRef} id="scan" className={styles.scanner} aria-labelledby="landing-scanner-title">
       <div className={styles.inner}>
         <header className={styles.header}>
           <p className={styles.kicker}>Step 1</p>
@@ -145,6 +213,12 @@ export default function LandingScanner() {
             </p>
           )}
         </header>
+
+        {step === "start" && savedName && (
+          <p className={styles.lead} role="status">
+            ✓ Card saved: {savedName}
+          </p>
+        )}
 
         {error && (
           <p className={styles.error} role="alert">
@@ -228,12 +302,15 @@ export default function LandingScanner() {
               backImageUrl={back?.url ?? null}
               fieldNotes={fieldNotes}
               photoNote={photoNote}
+              isSaving={isSaving}
+              saveError={saveError}
               onChange={handleDraftChange}
               onAddBack={() => openCamera("back")}
               onRescan={() => {
                 reset();
                 openCamera("front");
               }}
+              onSave={handleSave}
             />
           )}
         </div>

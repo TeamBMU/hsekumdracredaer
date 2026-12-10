@@ -265,6 +265,48 @@
   color: var(--color-text-muted);
 }
 
+/* ---------- Edit / Delete ---------- */
+.cardManageButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.cardManageConfirmText {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+}
+
+.cardManageError {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  color: #ffb3b3;
+}
+
+.cardPlainButton,
+.cardDangerButton {
+  min-height: 48px;
+  border-radius: var(--radius-full);
+  font-weight: 700;
+}
+
+.cardPlainButton {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
+.cardDangerButton {
+  border: 1px solid rgba(255, 107, 107, 0.4);
+  background: var(--color-error-soft);
+  color: #ffb3b3;
+}
+
+.cardPlainButton:disabled,
+.cardDangerButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 @media (min-width: 640px) {
   .dialog {
     max-width: 520px;

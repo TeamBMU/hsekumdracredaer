@@ -17,7 +17,8 @@ export interface Card {
   backImagePath: string | null;
   /** Raw OCR text kept for search and re-parsing */
   rawText: string | null;
-  createdBy: string;
+  /** Not stored yet: added together with login */
+  createdBy?: string;
   createdAt: string;
   updatedAt: string;
   /**
@@ -42,6 +43,9 @@ export type CardDraft = Omit<
   "id" | "frontImagePath" | "backImagePath" | "createdBy" | "createdAt" | "updatedAt" | "images"
 >;
 
+/** The details staff can edit on a saved card */
+export type CardDetails = Omit<CardDraft, "rawText">;
+
 /** Text fields of a draft shown in the review form */
 export type CardDraftField = Exclude<keyof CardDraft, "industrySlug" | "rawText">;
 
@@ -50,6 +54,24 @@ export type CardDraftField = Exclude<keyof CardDraft, "industrySlug" | "rawText"
  * ("Some letters were hard to read"). Shown highlighted for checking.
  */
 export type CardFieldNotes = Partial<Record<CardDraftField, string>>;
+
+/** Answer of the "save card" server action */
+export type SaveCardResult = { ok: true } | { ok: false; message: string };
+
+/** Days a deleted card can still be restored before it is erased for good */
+export const DELETED_CARD_DAYS = 30;
+
+/** A card in the "Deleted cards" list */
+export interface DeletedCard {
+  id: string;
+  name: string;
+  company: string | null;
+  deletedAt: string;
+  /** Days until it is erased for good */
+  daysLeft: number;
+}
+
+export type DeletedCardsResult = { ok: true; cards: DeletedCard[] } | { ok: false; message: string };
 
 export type CardSortOption = "recent" | "oldest" | "name-asc" | "name-desc";
 

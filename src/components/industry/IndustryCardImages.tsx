@@ -51,6 +51,7 @@ export default function IndustryCardImages({ images, name, onOpen }: IndustryCar
               fill
               sizes="(min-width: 640px) 480px, 100vw"
               className={styles.image}
+              unoptimized /* private photo: no copy in the Next.js image cache */
               loading={index === 0 ? "eager" : "lazy"}
             />
             <span className={styles.zoomHint} aria-hidden="true">

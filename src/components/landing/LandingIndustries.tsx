@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { INDUSTRIES } from "@/constants/industries";
 import { cardMatchesSearch } from "@/lib/utils/cardFilters";
 import { useGridColumns } from "@/hooks/useGridColumns";
+import DeletedCards from "@/components/industry/DeletedCards";
 import IndustryPanel from "@/components/industry/IndustryPanel";
 import { IconClose, IconSearch } from "@/components/common/CommonIcons";
 import type { Card } from "@/types/card";
@@ -11,8 +12,8 @@ import styles from "./LandingIndustries.module.css";
 
 interface LandingIndustriesProps {
   cards: Card[];
-  /** true while showing sample data (before Supabase is connected) */
-  isSample?: boolean;
+  /** true when the database could not be reached */
+  loadFailed?: boolean;
 }
 
 /**
@@ -27,7 +28,7 @@ function initials(name: string) {
   return (word[0] + consonant).toUpperCase();
 }
 
-export default function LandingIndustries({ cards, isSample = false }: LandingIndustriesProps) {
+export default function LandingIndustries({ cards, loadFailed = false }: LandingIndustriesProps) {
   const [query, setQuery] = useState("");
   const [openSlug, setOpenSlug] = useState<string | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
@@ -137,12 +138,13 @@ export default function LandingIndustries({ cards, isSample = false }: LandingIn
           <h2 id="landing-industries-title" className={styles.title}>
             Your connections
           </h2>
-          <p className={styles.lead}>
-            <strong>{cards.length}</strong> cards across <strong>{usedIndustries}</strong> industries
-          </p>
-          {isSample && (
-            <p className={styles.sampleNote}>
-              Showing sample cards. Your scanned cards will appear here once the database is connected.
+          {loadFailed ? (
+            <p className={styles.sampleNote} role="alert">
+              Cards could not be loaded. Please refresh the page.
+            </p>
+          ) : (
+            <p className={styles.lead}>
+              <strong>{cards.length}</strong> cards across <strong>{usedIndustries}</strong> industries
             </p>
           )}
         </header>
@@ -171,10 +173,12 @@ export default function LandingIndustries({ cards, isSample = false }: LandingIn
         </div>
 
         {/* ---------- Industry grid (2 per row on phones) ---------- */}
-        {rows.length === 0 ? (
+        {rows.length > 0 ? (
+          <ul className={styles.grid}>{gridItems}</ul>
+        ) : trimmed ? (
           <p className={styles.empty}>No industries or cards match “{query}”.</p>
         ) : (
-          <ul className={styles.grid}>{gridItems}</ul>
+          !loadFailed && <p className={styles.empty}>No cards yet</p>
         )}
 
         {!trimmed && emptyCount > 0 && (
@@ -186,6 +190,8 @@ export default function LandingIndustries({ cards, isSample = false }: LandingIn
             {showEmpty ? "Hide empty industries" : `Show all industries (${emptyCount} without cards)`}
           </button>
         )}
+
+        {!loadFailed && <DeletedCards cards={cards} />}
       </div>
     </section>
   );

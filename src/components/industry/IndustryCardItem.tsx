@@ -38,6 +38,7 @@ export default function IndustryCardItem({ card, onSelect }: IndustryCardItemPro
               fill
               sizes="(min-width: 1024px) 260px, (min-width: 768px) 30vw, 46vw"
               className={styles.photoImage}
+              unoptimized /* private photo: no copy in the Next.js image cache */
             />
           ) : (
             <span className={styles.placeholder} aria-hidden="true">

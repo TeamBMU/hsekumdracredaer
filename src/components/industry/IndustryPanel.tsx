@@ -29,7 +29,9 @@ export default function IndustryPanel({
   onClose,
 }: IndustryPanelProps) {
   const [filters, setFilters] = useState<CardFilters>({ ...DEFAULT_CARD_FILTERS, search: initialSearch });
-  const [selected, setSelected] = useState<Card | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Looked up in the list, so the popup shows the new details after an edit
+  const selected = cards.find((card) => card.id === selectedId);
 
   const monthOptions = useMemo(() => getMonthOptions(cards), [cards]);
   const cityOptions = useMemo(() => getCityOptions(cards), [cards]);
@@ -58,7 +60,7 @@ export default function IndustryPanel({
 
       <IndustryCardList
         cards={visibleCards}
-        onSelect={setSelected}
+        onSelect={(card) => setSelectedId(card.id)}
         onClearFilters={() => setFilters(DEFAULT_CARD_FILTERS)}
       />
 
@@ -66,7 +68,7 @@ export default function IndustryPanel({
         <IndustryCardModal
           card={selected}
           industryName={industryName}
-          onClose={() => setSelected(null)}
+          onClose={() => setSelectedId(null)}
         />
       )}
     </div>
