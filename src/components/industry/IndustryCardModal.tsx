@@ -16,6 +16,7 @@ import {
   IconPin,
   IconWhatsApp,
 } from "@/components/common/CommonIcons";
+import { cardTitle, isCompanyTitle } from "@/lib/utils/cardDisplay";
 import { DELETED_CARD_DAYS, type Card } from "@/types/card";
 import styles from "./IndustryCardModal.module.css";
 
@@ -55,6 +56,10 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
       if (dialog.open) dialog.close();
     };
   }, []);
+
+  const title = cardTitle(card);
+  // with no person's name the company is already the title - don't repeat it under it
+  const subCompany = isCompanyTitle(card) ? null : card.company;
 
   const phones = (card.phone ?? "").split(",").map((p) => p.trim()).filter(Boolean);
   const firstPhone = phones[0]?.replace(/[^\d+]/g, "");
@@ -136,15 +141,15 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
         {/* Real card photo(s); the digital card is the fallback when there is no photo */}
         {hasPhoto && card.images ? (
           <>
-            <IndustryCardImages images={card.images} name={card.name} onOpen={setLightboxIndex} />
+            <IndustryCardImages images={card.images} name={title} onOpen={setLightboxIndex} />
             <div className={styles.heading}>
               <span className={styles.headingTag}>{industryName}</span>
               <h3 id={`card-title-${card.id}`} className={styles.headingName}>
-                {card.name}
+                {title}
               </h3>
-              {(card.designation || card.company) && (
+              {(card.designation || subCompany) && (
                 <p className={styles.headingRole}>
-                  {[card.designation, card.company].filter(Boolean).join(" · ")}
+                  {[card.designation, subCompany].filter(Boolean).join(" · ")}
                 </p>
               )}
             </div>
@@ -158,10 +163,10 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
             </span>
             <span className={styles.industryTag}>{industryName}</span>
             <h3 id={`card-title-${card.id}`} className={styles.name}>
-              {card.name}
+              {title}
             </h3>
             {card.designation && <p className={styles.designation}>{card.designation}</p>}
-            {card.company && <p className={styles.company}>{card.company}</p>}
+            {subCompany && <p className={styles.company}>{subCompany}</p>}
           </div>
         )}
 
@@ -279,7 +284,7 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
         <IndustryCardLightbox
           images={lightboxImages}
           startIndex={Math.min(lightboxIndex, lightboxImages.length - 1)}
-          name={card.name}
+          name={title}
           onClose={() => setLightboxIndex(null)}
         />
       )}

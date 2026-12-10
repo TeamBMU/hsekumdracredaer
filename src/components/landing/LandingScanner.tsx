@@ -10,6 +10,7 @@ import { canvasToBlob, cropToCanvas } from "@/lib/utils/imagePreprocess";
 import { photoWarning } from "@/lib/utils/imageQuality";
 import { warmUpOcr } from "@/lib/utils/ocrReader";
 import { scanCardBack, scanCardFront, straightenCard } from "@/lib/utils/cardScanner";
+import { cardTitle } from "@/lib/utils/cardDisplay";
 import type { CardDraft, CardDraftField, CardFieldNotes } from "@/types/card";
 import styles from "./LandingScanner.module.css";
 
@@ -68,7 +69,7 @@ export default function LandingScanner() {
   /** Uploaded photo waiting to be cropped */
   const [cropSource, setCropSource] = useState<HTMLCanvasElement | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  /** Name on the card that was just saved, for the "saved" message */
+  /** Name (or company) on the card that was just saved, for the "saved" message */
   const [savedName, setSavedName] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
   const sectionRef = useRef<HTMLElement>(null);
@@ -129,7 +130,7 @@ export default function LandingScanner() {
           return;
         }
         reset();
-        setSavedName(draft.name.trim());
+        setSavedName(cardTitle(draft));
         // The form is long: bring the "saved" message into view
         sectionRef.current?.scrollIntoView({ block: "start" });
       } catch {

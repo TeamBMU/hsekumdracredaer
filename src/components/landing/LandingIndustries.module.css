@@ -335,3 +335,65 @@
     transform: translateY(0);
   }
 }
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .inner {
+    gap: var(--space-4);
+  }
+
+  .kicker {
+    font-size: 0.68rem;
+  }
+
+  .title {
+    font-size: clamp(1.25rem, 5.6vw, 1.6rem);
+  }
+
+  .lead {
+    font-size: 0.875rem;
+  }
+
+  .sampleNote {
+    font-size: 0.75rem;
+  }
+
+  .searchInput {
+    min-height: 46px;
+  }
+
+  .searchInput::placeholder {
+    font-size: 0.85rem;
+  }
+
+  .tile {
+    min-height: 100px;
+  }
+
+  .tileTop {
+    margin-bottom: var(--space-1);
+  }
+
+  .monogram {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 0.7rem;
+  }
+
+  .count {
+    font-size: 0.72rem;
+  }
+
+  .tileName {
+    font-size: 0.85rem;
+  }
+
+  .tileMeta {
+    font-size: 0.72rem;
+  }
+
+  .showEmpty {
+    font-size: 0.8rem;
+  }
+}

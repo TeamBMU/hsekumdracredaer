@@ -129,3 +129,15 @@
     grid-column: auto;
   }
 }
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .help {
+    font-size: 0.82rem;
+  }
+
+  .primary, .secondary {
+    min-height: 46px;
+    font-size: 0.9rem;
+  }
+}

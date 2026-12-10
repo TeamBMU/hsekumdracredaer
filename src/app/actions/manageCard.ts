@@ -3,14 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseAdminClient, eraseDeletedCard } from "@/lib/supabase/supabaseAdmin";
+import { getCurrentUser } from "@/lib/supabase/supabaseUser";
+import { cardTitle } from "@/lib/utils/cardDisplay";
 import { cardDetailsSchema, toCardColumns } from "@/lib/utils/cardSchema";
 import { DELETED_CARD_DAYS, type DeletedCardsResult, type SaveCardResult } from "@/types/card";
 
 /**
  * Edit, delete, restore and erase saved cards.
  *
- * Every function exported here can be called by anyone who can open the site.
- * When the login is added, each one must first check who is logged in.
+ * Every function exported here can be called by anyone who can reach the site,
+ * so each one first checks that the caller is logged in. Keep doing that for
+ * new functions: the proxy alone is not enough.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -22,6 +25,8 @@ function failed(message: string): { ok: false; message: string } {
   return { ok: false, message };
 }
 
+const LOGGED_OUT = failed("You are logged out. Please refresh the page and log in again.");
+
 /** Logs the reason without personal data (full database errors can contain phone numbers) */
 function logProblem(action: string, cause: unknown) {
   console.error(`${action}:`, cause instanceof Error ? cause.message : "unknown error");
@@ -29,6 +34,7 @@ function logProblem(action: string, cause: unknown) {
 
 /** Change the details of a card */
 export async function updateCard(id: string, details: unknown): Promise<SaveCardResult> {
+  if (!(await getCurrentUser())) return LOGGED_OUT;
   const tryAgain = failed("The changes could not be saved. Please try again.");
   if (!cardId.safeParse(id).success) return tryAgain;
 
@@ -55,6 +61,7 @@ export async function updateCard(id: string, details: unknown): Promise<SaveCard
 
 /** Move a card to the deleted list, or back out of it */
 async function setDeleted(id: string, deleted: boolean): Promise<SaveCardResult> {
+  if (!(await getCurrentUser())) return LOGGED_OUT;
   const tryAgain = failed(`The card could not be ${deleted ? "deleted" : "restored"}. Please try again.`);
   if (!cardId.safeParse(id).success) return tryAgain;
 
@@ -90,6 +97,7 @@ export async function restoreCard(id: string): Promise<SaveCardResult> {
 
 /** Erase a deleted card and its photos for good. This can't be undone. */
 export async function deleteCardForever(id: string): Promise<SaveCardResult> {
+  if (!(await getCurrentUser())) return LOGGED_OUT;
   const tryAgain = failed("The card could not be deleted. Please try again.");
   if (!cardId.safeParse(id).success) return tryAgain;
 
@@ -104,6 +112,7 @@ export async function deleteCardForever(id: string): Promise<SaveCardResult> {
 
 /** The deleted list, newest first. Phone numbers and emails are not sent. */
 export async function getDeletedCards(): Promise<DeletedCardsResult> {
+  if (!(await getCurrentUser())) return LOGGED_OUT;
   try {
     const { data, error } = await createSupabaseAdminClient()
       .from("cards")
@@ -119,8 +128,9 @@ export async function getDeletedCards(): Promise<DeletedCardsResult> {
       const eraseTime = new Date(deletedAt).getTime() + DELETED_CARD_DAYS * DAY_MS;
       return {
         id: String(row.id),
-        name: String(row.name),
-        company: row.company as string | null,
+        name: cardTitle(row),
+        // without a name the company is already shown as the title
+        company: row.name ? (row.company as string | null) : null,
         deletedAt,
         daysLeft: Math.max(0, Math.ceil((eraseTime - now) / DAY_MS)),
       };

@@ -121,3 +121,22 @@
     justify-content: space-between;
   }
 }
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .logo {
+    width: 104px;
+  }
+
+  .tagline {
+    font-size: 0.85rem;
+  }
+
+  .link {
+    font-size: 0.85rem;
+  }
+
+  .bottom {
+    font-size: 0.75rem;
+  }
+}

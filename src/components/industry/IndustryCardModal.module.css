@@ -350,3 +350,31 @@
     opacity: 1;
   }
 }
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .headingName, .name {
+    font-size: clamp(1.1rem, 5vw, 1.35rem);
+  }
+
+  .headingRole, .designation {
+    font-size: 0.85rem;
+  }
+
+  .company {
+    font-size: 0.82rem;
+  }
+
+  .action {
+    min-height: 58px;
+    font-size: 0.75rem;
+  }
+
+  .detailLabel {
+    font-size: 0.75rem;
+  }
+
+  .detailValue, .notes {
+    font-size: 0.85rem;
+  }
+}

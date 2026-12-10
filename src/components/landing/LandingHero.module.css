@@ -232,3 +232,37 @@
     box-shadow: 0 0 0 7px rgba(139, 183, 43, 0.08), 0 0 18px var(--color-brand-green);
   }
 }
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .content {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-6);
+    gap: var(--space-3);
+  }
+
+  .eyebrow {
+    padding: 4px 10px;
+    font-size: 0.65rem;
+  }
+
+  .title {
+    max-width: none;
+    font-size: clamp(1.4rem, 7vw, 2.25rem);
+    line-height: 1.15;
+  }
+
+  .subtitle {
+    font-size: 0.875rem;
+  }
+
+  .cta {
+    min-height: 46px;
+    font-size: 0.9rem;
+  }
+
+  .ctaIcon {
+    width: 18px;
+    height: 18px;
+  }
+}

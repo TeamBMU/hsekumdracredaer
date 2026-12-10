@@ -19,12 +19,21 @@ function optionalText(label: string, max: number) {
     .transform((value) => value || null);
 }
 
+/** Text box that must be filled */
+function requiredText(label: string, max: number, message: string) {
+  return z
+    .string({ error: message })
+    .trim()
+    .min(1, message)
+    .max(max, `${label} is too long (max ${max} letters).`);
+}
+
 /** The details staff can type or change */
 export const cardDetailsSchema = z.object({
-  name: z.string().trim().min(1, "Please enter the name.").max(120, "Name is too long (max 120 letters)."),
+  name: optionalText("Name", 120),
   designation: optionalText("Designation", 120),
-  company: optionalText("Company", 160),
-  phone: optionalText("Phone", 200),
+  company: requiredText("Company", 160, "Please enter the company."),
+  phone: requiredText("Phone", 200, "Please enter the phone number."),
   email: optionalText("Email", 320),
   website: optionalText("Website", 255),
   address: optionalText("Address", 500),

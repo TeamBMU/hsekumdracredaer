@@ -1,4 +1,5 @@
 import type { Card, CardFilters } from "@/types/card";
+import { cardTitle } from "./cardDisplay";
 import { toDayKey, toMonthKey } from "./formatDate";
 
 /**
@@ -66,7 +67,8 @@ export function filterAndSortCards(cards: Card[], filters: CardFilters, today = 
     return true;
   });
 
-  const byName = (a: Card, b: Card) => a.name.localeCompare(b.name, "en", { sensitivity: "base" });
+  // cards without a person's name sort by their company name
+  const byName = (a: Card, b: Card) => cardTitle(a).localeCompare(cardTitle(b), "en", { sensitivity: "base" });
   const byDate = (a: Card, b: Card) => a.createdAt.localeCompare(b.createdAt);
 
   switch (filters.sort) {

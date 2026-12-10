@@ -24,7 +24,14 @@ interface ScanReviewFormProps {
   onSave: () => void;
 }
 
-const FIELDS: { key: CardDraftField; label: string; type?: string; inputMode?: "email" | "url"; multiline?: boolean; autoComplete?: string }[] = [
+const FIELDS: {
+  key: CardDraftField;
+  label: string;
+  type?: string;
+  inputMode?: "email" | "url";
+  multiline?: boolean;
+  autoComplete?: string;
+}[] = [
   { key: "name", label: "Name", autoComplete: "off" },
   { key: "designation", label: "Designation" },
   { key: "company", label: "Company" },
@@ -37,6 +44,9 @@ const FIELDS: { key: CardDraftField; label: string; type?: string; inputMode?: "
   { key: "city", label: "City" },
   { key: "notes", label: "Notes", multiline: true },
 ];
+
+/** Fields that must be filled before a card can be saved */
+const REQUIRED_FIELDS: ReadonlySet<CardDraftField> = new Set(["company", "phone"]);
 
 export default function ScanReviewForm({
   draft,
@@ -55,7 +65,7 @@ export default function ScanReviewForm({
   function update(key: keyof CardDraft) {
     return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       const value = event.target.value;
-      onChange({ ...draft, [key]: key === "name" || key === "industrySlug" ? value : value || null });
+      onChange({ ...draft, [key]: key === "industrySlug" ? value : value || null });
     };
   }
 
@@ -153,11 +163,12 @@ export default function ScanReviewForm({
           const note = fieldNotes[key];
           const noteId = note ? `${id}-note` : undefined;
           const inputClass = `${styles.input} ${note ? styles.inputCheck : ""}`;
+          const required = REQUIRED_FIELDS.has(key);
           return (
             <div key={key} className={`${styles.field} ${multiline ? styles.fieldWide : ""}`}>
               <label htmlFor={id} className={styles.label}>
                 {label}
-                {key === "name" && <span className={styles.required}>*</span>}
+                {required && <span className={styles.required}>*</span>}
                 {note && <span className={styles.checkBadge}>Check</span>}
               </label>
               {multiline ? (
@@ -175,9 +186,10 @@ export default function ScanReviewForm({
                   className={inputClass}
                   type={type ?? "text"}
                   inputMode={inputMode}
+                  autoCapitalize={inputMode ? "none" : undefined}
                   value={value}
                   autoComplete={autoComplete}
-                  required={key === "name"}
+                  required={required}
                   aria-describedby={noteId}
                   onChange={update(key)}
                 />

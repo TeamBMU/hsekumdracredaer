@@ -255,3 +255,14 @@
     top: 92%;
   }
 }
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .hint {
+    font-size: 0.82rem;
+  }
+
+  .secondary {
+    font-size: 0.85rem;
+  }
+}

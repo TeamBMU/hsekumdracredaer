@@ -1,0 +1,70 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5) var(--container-pad);
+}
+
+.panel {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--surface-gradient), var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.logo {
+  width: 130px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.product {
+  margin-top: var(--space-3);
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.title {
+  margin: var(--space-5) 0 var(--space-4);
+  font-size: 1.5rem;
+}
+
+.help {
+  margin-top: var(--space-5);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 768px) {
+  .panel {
+    padding: var(--space-7) var(--space-6);
+  }
+}
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .logo {
+    width: 112px;
+  }
+
+  .product {
+    font-size: 0.7rem;
+  }
+
+  .title {
+    font-size: 1.25rem;
+  }
+
+  .help {
+    font-size: 0.78rem;
+  }
+}

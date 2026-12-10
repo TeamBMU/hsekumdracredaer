@@ -13,7 +13,7 @@ const CARD_COLUMNS =
 
 interface CardRow {
   id: string;
-  name: string;
+  name: string | null;
   designation: string | null;
   company: string | null;
   phone: string | null;
@@ -90,8 +90,9 @@ export async function getCards(): Promise<Card[]> {
     id: row.id,
     name: row.name,
     designation: row.designation,
-    company: row.company,
-    phone: row.phone,
+    // older cards may have been saved without these
+    company: row.company ?? "",
+    phone: row.phone ?? "",
     email: row.email,
     website: row.website,
     address: row.address,

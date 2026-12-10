@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { after, connection } from "next/server";
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import LandingHero from "@/components/landing/LandingHero";
@@ -6,9 +7,13 @@ import LandingIndustries from "@/components/landing/LandingIndustries";
 import LandingFooter from "@/components/landing/LandingFooter";
 import { getCards } from "@/lib/supabase/getCards";
 import { eraseExpiredCards } from "@/lib/supabase/supabaseAdmin";
+import { getCurrentUser } from "@/lib/supabase/supabaseUser";
 import type { Card } from "@/types/card";
 
 export default async function HomePage() {
+  // Login first: nothing below may run for strangers
+  if (!(await getCurrentUser())) redirect("/login");
+
   // Load the cards fresh on every visit, not once when the site is built
   await connection();
 

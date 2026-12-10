@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import sharp from "sharp";
 import { CARD_IMAGES_BUCKET, createSupabaseAdminClient } from "@/lib/supabase/supabaseAdmin";
+import { getCurrentUser } from "@/lib/supabase/supabaseUser";
 import { newCardSchema, toCardColumns } from "@/lib/utils/cardSchema";
 import type { SaveCardResult } from "@/types/card";
 
@@ -11,8 +12,8 @@ import type { SaveCardResult } from "@/types/card";
  * Saves one scanned card: check the details -> shrink the photos to WebP ->
  * upload them -> add the row to the `cards` table.
  *
- * Anyone can send a request here (there is no login yet), so nothing that
- * comes from the browser is trusted until it has been checked.
+ * Anyone can send a request here, so the login is checked first and nothing
+ * that comes from the browser is trusted until it has been checked.
  */
 
 const FULL_SIZE = 1600; // px, longest side
@@ -57,6 +58,10 @@ async function makeWebpVersions(entry: FormDataEntryValue | null) {
 
 export async function saveCard(formData: FormData): Promise<SaveCardResult> {
   try {
+    if (!(await getCurrentUser())) {
+      return { ok: false, message: "You are logged out. Please log in and scan the card again." };
+    }
+
     // 1. Check the details
     const parsed = newCardSchema.safeParse(readDetails(formData.get("details")));
     if (!parsed.success) {

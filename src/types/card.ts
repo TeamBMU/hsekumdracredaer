@@ -1,10 +1,13 @@
 /** A saved business card, as stored in the Supabase `cards` table */
 export interface Card {
   id: string;
-  name: string;
+  /** Optional - many saved cards only need the company and a number */
+  name: string | null;
   designation: string | null;
-  company: string | null;
-  phone: string | null;
+  /** Required */
+  company: string;
+  /** Required (mobile or office number) */
+  phone: string;
   email: string | null;
   website: string | null;
   address: string | null;
@@ -37,11 +40,17 @@ export interface CardImageUrls {
   backThumb: string | null;
 }
 
-/** Fields filled automatically from OCR, reviewed by the user before saving */
+/**
+ * Fields filled automatically from OCR, reviewed by the user before saving.
+ * Company and phone may still be missing here - the review form requires them.
+ */
 export type CardDraft = Omit<
   Card,
-  "id" | "frontImagePath" | "backImagePath" | "createdBy" | "createdAt" | "updatedAt" | "images"
->;
+  "id" | "frontImagePath" | "backImagePath" | "createdBy" | "createdAt" | "updatedAt" | "images" | "company" | "phone"
+> & {
+  company: string | null;
+  phone: string | null;
+};
 
 /** The details staff can edit on a saved card */
 export type CardDetails = Omit<CardDraft, "rawText">;

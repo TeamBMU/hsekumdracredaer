@@ -263,3 +263,14 @@
     transform: translateY(0);
   }
 }
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .searchInput::placeholder {
+    font-size: 0.85rem;
+  }
+
+  .filterToggle {
+    font-size: 0.85rem;
+  }
+}

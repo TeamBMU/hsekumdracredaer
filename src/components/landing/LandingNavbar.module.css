@@ -47,8 +47,8 @@
   color: var(--color-text-muted);
 }
 
-/* Very small phones: keep just the logo + Scan button */
-@media (max-width: 359px) {
+/* Phones: keep just the logo + buttons */
+@media (max-width: 439px) {
   .divider,
   .product {
     display: none;
@@ -81,6 +81,37 @@
   transform: scale(0.97);
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 42px;
+  min-height: 42px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  transition: color var(--duration-base) var(--ease-out);
+}
+
+.logout:hover {
+  color: var(--color-text);
+}
+
+/* icon only on phones */
+.logoutText {
+  display: none;
+}
+
 .scanIcon {
   width: 18px;
   height: 18px;
@@ -89,6 +120,14 @@
 }
 
 @media (min-width: 768px) {
+  .logout {
+    padding: 0 var(--space-4);
+  }
+
+  .logoutText {
+    display: inline;
+  }
+
   .logo {
     width: 104px;
   }
@@ -98,6 +137,13 @@
   }
 
   .product {
+    font-size: 0.85rem;
+  }
+}
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .scanLink {
     font-size: 0.85rem;
   }
 }

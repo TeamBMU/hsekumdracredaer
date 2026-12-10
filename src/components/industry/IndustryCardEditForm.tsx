@@ -24,6 +24,9 @@ const FIELDS: { key: CardDraftField; label: string; type?: string; inputMode?: "
   { key: "notes", label: "Notes", multiline: true },
 ];
 
+/** Fields that must be filled (same as the scan form) */
+const REQUIRED_FIELDS: ReadonlySet<CardDraftField> = new Set(["company", "phone"]);
+
 /** The "Edit" view inside the card popup */
 export default function IndustryCardEditForm({ card, onSaved, onCancel }: IndustryCardEditFormProps) {
   const [details, setDetails] = useState<CardDetails>({
@@ -90,7 +93,7 @@ export default function IndustryCardEditForm({ card, onSaved, onCancel }: Indust
           <div key={key} className={styles.cardEditField}>
             <label htmlFor={id} className={styles.cardEditLabel}>
               {label}
-              {key === "name" && <span className={styles.cardEditRequiredMark}>*</span>}
+              {REQUIRED_FIELDS.has(key) && <span className={styles.cardEditRequiredMark}>*</span>}
             </label>
             {multiline ? (
               <textarea
@@ -107,7 +110,7 @@ export default function IndustryCardEditForm({ card, onSaved, onCancel }: Indust
                 type={type ?? "text"}
                 inputMode={inputMode}
                 autoComplete="off"
-                required={key === "name"}
+                required={REQUIRED_FIELDS.has(key)}
                 value={details[key] ?? ""}
                 onChange={update(key)}
               />

@@ -1,0 +1,115 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: #0c0f14; /* inset field, darker than the panel */
+  font-size: 1rem; /* 16px stops iOS zooming on focus */
+  transition:
+    border-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-brand-green);
+  box-shadow: 0 0 0 3px rgba(139, 183, 43, 0.2);
+}
+
+.passwordBox {
+  position: relative;
+}
+
+.passwordInput {
+  padding-right: 56px;
+}
+
+/* hide Edge's own reveal button: we have ours */
+.passwordInput::-ms-reveal {
+  display: none;
+}
+
+.showButton {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+}
+
+.showButton:hover {
+  color: var(--color-text);
+}
+
+.error {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-soft);
+  font-size: 0.9rem;
+  color: var(--color-error);
+}
+
+.submit {
+  min-height: 52px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-brand-green);
+  color: var(--color-on-green);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  box-shadow: var(--glow-green-soft);
+  transition: background var(--duration-base) var(--ease-out);
+}
+
+.submit:hover:not(:disabled) {
+  background: var(--color-brand-green-hover);
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .label {
+    font-size: 0.8rem;
+  }
+
+  .input {
+    min-height: 46px;
+  }
+
+  .error {
+    font-size: 0.82rem;
+  }
+
+  .submit {
+    min-height: 46px;
+    font-size: 0.9rem;
+  }
+}

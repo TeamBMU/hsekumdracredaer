@@ -266,3 +266,58 @@
     transform: rotate(-2deg) translateY(-6px);
   }
 }
+
+/* ---------- Phones: smaller text ---------- */
+@media (max-width: 767.98px) {
+  .scanner {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-5);
+  }
+
+  .inner {
+    gap: var(--space-4);
+  }
+
+  .kicker {
+    font-size: 0.68rem;
+  }
+
+  .title {
+    font-size: clamp(1.25rem, 5.6vw, 1.6rem);
+  }
+
+  .lead {
+    font-size: 0.875rem;
+  }
+
+  .error {
+    font-size: 0.85rem;
+  }
+
+  .illustration {
+    padding: var(--space-6) 0;
+  }
+
+  .cardShape {
+    width: 54%;
+    max-width: 220px;
+  }
+
+  .primary, .secondary {
+    min-height: 46px;
+    font-size: 0.9rem;
+  }
+
+  .primary svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .processingTitle {
+    font-size: 1rem;
+  }
+
+  .processingHint {
+    font-size: 0.8rem;
+  }
+}
