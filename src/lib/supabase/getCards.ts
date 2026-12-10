@@ -78,9 +78,9 @@ export async function getCards(): Promise<Card[]> {
   const rows = await fetchRows(supabase);
 
   const paths = rows.flatMap((row) =>
-    [row.front_image_path, row.back_image_path]
-      .filter((path): path is string => Boolean(path))
-      .flatMap((path) => [path, thumbPath(path)]),
+    [row.front_image_path, thumbPath(row.front_image_path), row.back_image_path].filter(
+      (path): path is string => Boolean(path),
+    ),
   );
   const links = await signPhotoLinks(supabase, paths);
   const linkOf = (path: string | null) => (path ? (links.get(path) ?? null) : null);
@@ -108,7 +108,6 @@ export async function getCards(): Promise<Card[]> {
       front: linkOf(row.front_image_path),
       frontThumb: linkOf(thumbPath(row.front_image_path)),
       back: linkOf(row.back_image_path),
-      backThumb: linkOf(row.back_image_path && thumbPath(row.back_image_path)),
     },
   }));
 }

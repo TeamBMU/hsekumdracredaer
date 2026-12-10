@@ -49,7 +49,7 @@ through our Next.js server code using the secret key (`SUPABASE_SERVICE_ROLE_KEY
 17. **Every function is locked:** `revoke execute on function ... from public, anon, authenticated;`
     Set `search_path` on every function.
 18. **Storage bucket `card-images`:** private, WebP only, max 2 MB per file. Paths:
-    `cards/<card_id>/front.webp`, `front-thumb.webp`, `back.webp`, `back-thumb.webp`.
+    `cards/<card_id>/front.webp`, `front-thumb.webp`, `back.webp`.
     Images are shown with short-lived signed links.
 19. **Personal data** (phone, email) only travels through our server and is never written to logs.
 

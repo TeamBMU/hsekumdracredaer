@@ -37,7 +37,6 @@ export interface CardImageUrls {
   /** Small version for lists (400px) */
   frontThumb: string | null;
   back: string | null;
-  backThumb: string | null;
 }
 
 /**

@@ -65,11 +65,11 @@ const BACK_SIDE_IDS = ["sample-1", "sample-6", "sample-9", "sample-15", "sample-
 const NO_IMAGE_IDS = ["sample-28"];
 
 function sampleImages(id: string): Card["images"] {
-  if (NO_IMAGE_IDS.includes(id)) return { front: null, frontThumb: null, back: null, backThumb: null };
+  if (NO_IMAGE_IDS.includes(id)) return { front: null, frontThumb: null, back: null };
   const front = `/images/sample-cards/${id}-front.webp`;
   const back = BACK_SIDE_IDS.includes(id) ? `/images/sample-cards/${id}-back.webp` : null;
   // next/image makes the small list version automatically for local files
-  return { front, frontThumb: front, back, backThumb: back };
+  return { front, frontThumb: front, back };
 }
 
 export const SAMPLE_CARDS: Card[] = rows.map(

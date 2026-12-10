@@ -89,9 +89,8 @@ export async function saveCard(formData: FormData): Promise<SaveCardResult> {
       { path: frontPath, body: front.full },
       { path: `cards/${id}/front-thumb.webp`, body: front.thumb },
     ];
-    if (back && backPath) {
-      files.push({ path: backPath, body: back.full }, { path: `cards/${id}/back-thumb.webp`, body: back.thumb });
-    }
+    // No small copy of the back: card lists only show the front
+    if (back && backPath) files.push({ path: backPath, body: back.full });
 
     /** If a later step fails, don't leave photos behind without a card */
     const removePhotos = async () => {
