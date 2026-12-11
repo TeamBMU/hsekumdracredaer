@@ -84,50 +84,51 @@
   pointer-events: none;
 }
 
-/* ---------- Buttons ---------- */
-.actions {
+/* Side handles: same touch area, visible bar along the side */
+.sideHandle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
+  place-items: center;
+  touch-action: none;
+  cursor: grab;
 }
 
-.primary,
-.secondary {
+.sideHandle:active {
+  cursor: grabbing;
+}
+
+.sideHandle::after {
+  content: "";
+  width: 28px;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--color-white);
+  border: 2px solid var(--color-brand-green);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+/* ---------- Auto-detect ---------- */
+.autoDetect {
+  align-self: center;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
-  min-height: 52px;
+  min-height: 44px;
+  padding: 0 var(--space-5);
   border-radius: var(--radius-full);
-  font-family: var(--font-heading);
-  font-weight: 700;
-}
-
-.primary {
-  grid-column: 1 / -1;
-  background: var(--color-brand-green);
-  color: var(--color-on-green);
-  box-shadow: var(--glow-green-soft);
-}
-
-.secondary {
   border: 1px solid var(--color-border-strong);
   background: var(--color-surface-raised);
   color: var(--color-text);
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 
-.secondary:hover {
+.autoDetect:hover {
   border-color: var(--color-brand-green);
-}
-
-@media (min-width: 640px) {
-  .actions {
-    grid-template-columns: 1fr 1fr 1.6fr;
-  }
-
-  .primary {
-    grid-column: auto;
-  }
 }
 
 /* ---------- Phones: smaller text ---------- */
@@ -136,8 +137,7 @@
     font-size: 0.82rem;
   }
 
-  .primary, .secondary {
-    min-height: 46px;
-    font-size: 0.9rem;
+  .autoDetect {
+    font-size: 0.85rem;
   }
 }

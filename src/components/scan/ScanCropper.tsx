@@ -1,51 +1,58 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { warpQuadToCanvas, type Point, type Quad } from "@/lib/utils/imagePreprocess";
+import type { Point, Quad } from "@/lib/utils/imagePreprocess";
 import { detectCardCorners } from "@/lib/utils/cardDetect";
 import styles from "./ScanCropper.module.css";
 
 interface ScanCropperProps {
-  /** Uploaded photo at full resolution */
-  source: HTMLCanvasElement;
-  onConfirm: (cropped: HTMLCanvasElement) => void;
-  onCancel: () => void;
+  /** Photo at full resolution */
+  image: HTMLCanvasElement;
+  /** Card corners, in photo pixels */
+  corners: Quad;
+  onChange: (corners: Quad) => void;
 }
 
-/** "move" = drag the whole shape; 0-3 = one corner (top-left, top-right, bottom-right, bottom-left) */
-type Handle = "move" | "0" | "1" | "2" | "3";
+/**
+ * "move" = drag the whole shape; 0-3 = one corner (top-left, top-right,
+ * bottom-right, bottom-left); side0-side3 = one side (top, right, bottom, left)
+ */
+type Handle = "move" | "0" | "1" | "2" | "3" | "side0" | "side1" | "side2" | "side3";
 
-const MAX_HEIGHT_RATIO = 0.6; // photo uses at most 60% of the screen height
+const MAX_HEIGHT_RATIO = 0.42; // photo uses at most 42% of the screen height, so the buttons stay in view
 const CORNER_LABELS = ["Top-left", "Top-right", "Bottom-right", "Bottom-left"];
-
-/** Rotate a canvas 90° clockwise */
-function rotate90(source: HTMLCanvasElement) {
-  const canvas = document.createElement("canvas");
-  canvas.width = source.height;
-  canvas.height = source.width;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return source;
-  ctx.translate(canvas.width, 0);
-  ctx.rotate(Math.PI / 2);
-  ctx.drawImage(source, 0, 0);
-  return canvas;
-}
+const SIDE_LABELS = ["Top", "Right", "Bottom", "Left"];
+/** Sides shorter than this (screen pixels) get no side handle: no room between the corners */
+const MIN_SIDE_FOR_HANDLE = 90;
+/** The crop can't be dragged smaller than this (screen pixels) */
+const MIN_SIDE = 32;
 
 const scaleQuad = (quad: Quad, factor: number) =>
   quad.map((p) => ({ x: p.x * factor, y: p.y * factor })) as Quad;
 
+const sideLength = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** A shape that can be cropped: big enough, and its sides don't cross */
+function isUsable(quad: Quad) {
+  return quad.every((p, i) => {
+    const next = quad[(i + 1) % 4];
+    const after = quad[(i + 2) % 4];
+    const turn = (next.x - p.x) * (after.y - next.y) - (next.y - p.y) * (after.x - next.x);
+    return turn > 0 && sideLength(p, next) >= MIN_SIDE;
+  });
+}
+
 /**
- * Crop screen shown after uploading a photo: drag each corner onto the
- * card's real corner (also when it was photographed at an angle) - the card
- * is then cut out and straightened.
+ * Crop tool of the edit screen: drag each corner onto the card's real corner
+ * (also when it was photographed at an angle), or drag a whole side.
  */
-export default function ScanCropper({ source, onConfirm, onCancel }: ScanCropperProps) {
+export default function ScanCropper({ image, corners: photoCorners, onChange }: ScanCropperProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
-  const [image, setImage] = useState(source);
   const [display, setDisplay] = useState({ width: 0, height: 0, scale: 1 });
-  /** card corners in screen pixels, relative to the preview */
-  const [corners, setCorners] = useState<Quad | null>(null);
+  /** corners while a finger is dragging, in screen pixels relative to the preview */
+  const [dragged, setDragged] = useState<Quad | null>(null);
+  const corners = display.width ? (dragged ?? scaleQuad(photoCorners, display.scale)) : null;
   const drag = useRef<{ handle: Handle; startX: number; startY: number; start: Quad } | null>(null);
 
   // Fit the photo to the available width / height
@@ -65,14 +72,13 @@ export default function ScanCropper({ source, onConfirm, onCancel }: ScanCropper
     return () => observer.disconnect();
   }, [image]);
 
-  // Draw the preview and place the corners on the detected card
+  // Draw the preview
   useEffect(() => {
     const canvas = previewRef.current;
     if (!canvas || !display.width) return;
     canvas.width = Math.round(display.width * window.devicePixelRatio);
     canvas.height = Math.round(display.height * window.devicePixelRatio);
     canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
-    setCorners(scaleQuad(detectCardCorners(image).quad, display.scale));
   }, [image, display]);
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -98,22 +104,35 @@ export default function ScanCropper({ source, onConfirm, onCancel }: ScanCropper
       const ys = current.start.map((p) => p.y);
       const mx = Math.min(Math.max(dx, -Math.min(...xs)), display.width - Math.max(...xs));
       const my = Math.min(Math.max(dy, -Math.min(...ys)), display.height - Math.max(...ys));
-      setCorners(current.start.map((p) => ({ x: p.x + mx, y: p.y + my })) as Quad);
+      setDragged(current.start.map((p) => ({ x: p.x + mx, y: p.y + my })) as Quad);
+      return;
+    }
+
+    const next = [...current.start] as Quad;
+    if (current.handle.startsWith("side")) {
+      // a side moves straight in or out, so only the part of the drag across it counts
+      const first = Number(current.handle.slice(4));
+      const second = (first + 1) % 4;
+      const a = current.start[first];
+      const b = current.start[second];
+      const length = sideLength(a, b) || 1;
+      const across = { x: (a.y - b.y) / length, y: (b.x - a.x) / length };
+      const amount = dx * across.x + dy * across.y;
+      for (const index of [first, second]) {
+        const p = current.start[index];
+        next[index] = clamp({ x: p.x + across.x * amount, y: p.y + across.y * amount });
+      }
     } else {
       const index = Number(current.handle);
-      const next = [...current.start] as Quad;
       next[index] = clamp({ x: current.start[index].x + dx, y: current.start[index].y + dy });
-      setCorners(next);
     }
+    if (isUsable(next)) setDragged(next);
   }
 
   function handlePointerUp() {
     drag.current = null;
-  }
-
-  function handleConfirm() {
-    if (!corners) return;
-    onConfirm(warpQuadToCanvas(image, scaleQuad(corners, 1 / display.scale)));
+    if (dragged) onChange(scaleQuad(dragged, 1 / display.scale));
+    setDragged(null);
   }
 
   const points = corners?.map((p) => `${p.x},${p.y}`).join(" ") ?? "";
@@ -139,7 +158,7 @@ export default function ScanCropper({ source, onConfirm, onCancel }: ScanCropper
             ref={previewRef}
             className={styles.preview}
             style={{ width: display.width, height: display.height }}
-            aria-label="Uploaded photo"
+            aria-label="Photo to crop"
           />
 
           {corners && (
@@ -166,6 +185,23 @@ export default function ScanCropper({ source, onConfirm, onCancel }: ScanCropper
                 ))}
               </svg>
 
+              {corners.map((p, i) => {
+                const next = corners[(i + 1) % 4];
+                if (sideLength(p, next) < MIN_SIDE_FOR_HANDLE) return null;
+                const middle = mid(p, next);
+                const angle = Math.atan2(next.y - p.y, next.x - p.x);
+                return (
+                  <span
+                    key={`side${i}`}
+                    data-handle={`side${i}`}
+                    className={styles.sideHandle}
+                    style={{ left: middle.x, top: middle.y, transform: `rotate(${angle}rad)` }}
+                    aria-hidden="true"
+                    title={`${SIDE_LABELS[i]} side`}
+                  />
+                );
+              })}
+
               {corners.map((p, i) => (
                 <span
                   key={i}
@@ -181,26 +217,17 @@ export default function ScanCropper({ source, onConfirm, onCancel }: ScanCropper
         </div>
       </div>
 
-      <div className={styles.actions}>
-        <button type="button" className={styles.secondary} onClick={onCancel}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className={styles.secondary}
-          onClick={() => setImage((current) => rotate90(current))}
-          aria-label="Rotate photo 90 degrees"
-        >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
-            <path d="M21 3v5h-5" />
-          </svg>
-          Rotate
-        </button>
-        <button type="button" className={styles.primary} onClick={handleConfirm} disabled={!corners}>
-          Use this crop
-        </button>
-      </div>
+      <button
+        type="button"
+        className={styles.autoDetect}
+        onClick={() => onChange(detectCardCorners(image).quad)}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
+          <path d="m12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z" />
+        </svg>
+        Auto-detect
+      </button>
     </div>
   );
 }

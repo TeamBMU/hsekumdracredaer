@@ -5,21 +5,29 @@ import { saveCard } from "@/app/actions/saveCard";
 import ScanCamera from "@/components/scan/ScanCamera";
 import ScanReviewForm from "@/components/scan/ScanReviewForm";
 import ScanUploadButton from "@/components/scan/ScanUploadButton";
-import ScanCropper from "@/components/scan/ScanCropper";
+import ScanPhotoEditor from "@/components/scan/ScanPhotoEditor";
 import { canvasToBlob, cropToCanvas } from "@/lib/utils/imagePreprocess";
 import { photoWarning } from "@/lib/utils/imageQuality";
 import { warmUpOcr } from "@/lib/utils/ocrReader";
-import { scanCardBack, scanCardFront, straightenCard } from "@/lib/utils/cardScanner";
+import { scanCardBack, scanCardFront } from "@/lib/utils/cardScanner";
 import { cardTitle } from "@/lib/utils/cardDisplay";
 import type { CardDraft, CardDraftField, CardFieldNotes } from "@/types/card";
 import styles from "./LandingScanner.module.css";
 
-type Step = "start" | "camera" | "crop" | "processing" | "review";
+type Step = "start" | "camera" | "edit" | "processing" | "review";
 type Side = "front" | "back";
 
 interface CapturedImage {
   blob: Blob;
   url: string;
+}
+
+/** A new photo, open on the edit screen */
+interface PhotoToEdit {
+  /** new for every photo, so the edit screen starts fresh */
+  id: number;
+  canvas: HTMLCanvasElement;
+  from: "camera" | "upload";
 }
 
 /** Longest side of the photos sent to the server */
@@ -66,8 +74,8 @@ export default function LandingScanner() {
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [front, setFront] = useState<CapturedImage | null>(null);
   const [back, setBack] = useState<CapturedImage | null>(null);
-  /** Uploaded photo waiting to be cropped */
-  const [cropSource, setCropSource] = useState<HTMLCanvasElement | null>(null);
+  /** Photo on the edit screen (crop, filters…) */
+  const [photoToEdit, setPhotoToEdit] = useState<PhotoToEdit | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   /** Name (or company) on the card that was just saved, for the "saved" message */
   const [savedName, setSavedName] = useState<string | null>(null);
@@ -93,14 +101,14 @@ export default function LandingScanner() {
     warmUpOcr();
   }
 
-  /** Gallery photo: show the crop screen first */
-  function openCropper(canvas: HTMLCanvasElement, uploadSide: Side) {
+  /** New photo (camera or gallery): show the edit screen first */
+  function openEditor(canvas: HTMLCanvasElement, photoSide: Side, from: PhotoToEdit["from"]) {
     warmUpOcr();
-    setSide(uploadSide);
+    setSide(photoSide);
     setError(null);
     setSavedName(null);
-    setCropSource(canvas);
-    setStep("crop");
+    setPhotoToEdit({ id: Date.now(), canvas, from });
+    setStep("edit");
   }
 
   function reset() {
@@ -142,21 +150,26 @@ export default function LandingScanner() {
     });
   }
 
-  async function handleImage(canvas: HTMLCanvasElement, imageSide: Side = side) {
+  /**
+   * Read the card and open the review form.
+   * `photo` is saved (with the chosen filter); the text is read from
+   * `cleanCrop`, the same crop without filter, so a filter can't spoil it.
+   */
+  async function handleImage(photo: HTMLCanvasElement, cleanCrop: HTMLCanvasElement, imageSide: Side) {
     setStep("processing");
     setProgress({ percent: 0, label: "" });
     setError(null);
 
     try {
-      const blob = await canvasToBlob(canvas);
+      const blob = await canvasToBlob(photo);
       const image = { blob, url: URL.createObjectURL(blob) };
       urlsRef.current.push(image.url);
-      const warning = photoWarning(canvas);
+      const warning = photoWarning(cleanCrop);
       const onProgress = (percent: number, label: string) => setProgress({ percent, label });
 
       let foundText: boolean;
       if (imageSide === "front" || !draft) {
-        const result = await scanCardFront(canvas, onProgress);
+        const result = await scanCardFront(cleanCrop, onProgress);
         setFront(image);
         setDraft(result.draft);
         setFieldNotes(result.notes);
@@ -164,7 +177,7 @@ export default function LandingScanner() {
         setPhotoNote(warning);
         foundText = Boolean(result.draft.rawText);
       } else {
-        const result = await scanCardBack(canvas, draft, onProgress);
+        const result = await scanCardBack(cleanCrop, draft, onProgress);
         setBack(image);
         setDraft(result.draft);
         setFieldNotes((current) => ({ ...current, ...result.notes }));
@@ -206,8 +219,8 @@ export default function LandingScanner() {
           <h2 id="landing-scanner-title" className={styles.title}>
             {step === "review"
               ? "Check the details"
-              : step === "crop"
-                ? "Crop the card"
+              : step === "edit"
+                ? "Edit the photo"
                 : "Scan a business card"}
           </h2>
           {step === "start" && (
@@ -251,7 +264,7 @@ export default function LandingScanner() {
 
               <ScanUploadButton
                 className={styles.secondary}
-                onImage={(canvas) => openCropper(canvas, "front")}
+                onImage={(canvas) => openEditor(canvas, "front", "upload")}
                 onError={setError}
               >
                 Upload a photo instead
@@ -262,22 +275,27 @@ export default function LandingScanner() {
           {step === "camera" && (
             <ScanCamera
               side={side}
-              onCapture={(canvas) => handleImage(straightenCard(canvas), side)}
-              onUpload={(canvas) => openCropper(canvas, side)}
+              onCapture={(canvas) => openEditor(canvas, side, "camera")}
+              onUpload={(canvas) => openEditor(canvas, side, "upload")}
               onCancel={() => setStep(draft ? "review" : "start")}
               onError={setError}
             />
           )}
 
-          {step === "crop" && cropSource && (
-            <ScanCropper
-              source={cropSource}
-              onConfirm={(cropped) => {
-                setCropSource(null);
-                handleImage(cropped, side);
+          {step === "edit" && photoToEdit && (
+            <ScanPhotoEditor
+              key={photoToEdit.id}
+              source={photoToEdit.canvas}
+              from={photoToEdit.from}
+              onConfirm={(photo, cleanCrop) => {
+                setPhotoToEdit(null);
+                handleImage(photo, cleanCrop, side);
               }}
+              onRetake={() => openCamera(side)}
+              onUpload={(canvas) => openEditor(canvas, side, "upload")}
+              onError={setError}
               onCancel={() => {
-                setCropSource(null);
+                setPhotoToEdit(null);
                 setStep(draft ? "review" : "start");
               }}
             />
