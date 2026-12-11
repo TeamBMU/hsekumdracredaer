@@ -3,7 +3,7 @@ import styles from "./LandingFooter.module.css";
 
 const LINKS = [
   { href: "#scan", label: "Scan a card" },
-  { href: "#industries", label: "Your connections" },
+  { href: "#cards", label: "Your connections" },
   { href: "#top", label: "Back to top" },
 ];
 

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { INDUSTRIES } from "@/constants/industries";
 
 /**
  * Checks for the details of a card, shared by "Save card" and "Edit card" so
@@ -39,9 +38,6 @@ export const cardDetailsSchema = z.object({
   address: optionalText("Address", 500),
   city: optionalText("City", 80),
   notes: optionalText("Notes", 2000),
-  industrySlug: z
-    .string()
-    .refine((slug) => INDUSTRIES.some((industry) => industry.slug === slug), "Please choose an industry from the list."),
 });
 
 /** A newly scanned card: the details + the text read from the photo */
@@ -53,7 +49,10 @@ export const newCardSchema = cardDetailsSchema.extend({
     .transform((value) => value?.slice(0, MAX_RAW_TEXT) || null),
 });
 
-/** Card details -> column names of the `cards` table */
+/**
+ * Card details -> column names of the `cards` table.
+ * industry_slug is left out: the app no longer uses it, so the database fills in "other".
+ */
 export function toCardColumns(details: z.output<typeof cardDetailsSchema>) {
   return {
     name: details.name,
@@ -65,6 +64,5 @@ export function toCardColumns(details: z.output<typeof cardDetailsSchema>) {
     address: details.address,
     city: details.city,
     notes: details.notes,
-    industry_slug: details.industrySlug,
   };
 }

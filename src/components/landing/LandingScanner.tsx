@@ -69,7 +69,6 @@ export default function LandingScanner() {
   const [progress, setProgress] = useState({ percent: 0, label: "" });
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<CardDraft | null>(null);
-  const [suggestedIndustry, setSuggestedIndustry] = useState("other");
   const [fieldNotes, setFieldNotes] = useState<CardFieldNotes>({});
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [front, setFront] = useState<CapturedImage | null>(null);
@@ -173,7 +172,6 @@ export default function LandingScanner() {
         setFront(image);
         setDraft(result.draft);
         setFieldNotes(result.notes);
-        setSuggestedIndustry(result.draft.industrySlug);
         setPhotoNote(warning);
         foundText = Boolean(result.draft.rawText);
       } else {
@@ -225,8 +223,8 @@ export default function LandingScanner() {
           </h2>
           {step === "start" && (
             <p className={styles.lead}>
-              Point your camera at a card. We&apos;ll read the name, phone, email and
-              address for you and suggest the industry.
+              Point your camera at a card. We&apos;ll read the company,
+              phone, email and website for you.
             </p>
           )}
         </header>
@@ -319,7 +317,6 @@ export default function LandingScanner() {
           {step === "review" && draft && front && (
             <ScanReviewForm
               draft={draft}
-              suggestedIndustrySlug={suggestedIndustry}
               frontImageUrl={front.url}
               backImageUrl={back?.url ?? null}
               fieldNotes={fieldNotes}

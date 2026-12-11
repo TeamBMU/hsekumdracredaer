@@ -39,11 +39,6 @@
   box-shadow: 0 0 0 3px rgba(139, 183, 43, 0.2);
 }
 
-.cardEditTextarea {
-  resize: vertical;
-  line-height: 1.4;
-}
-
 .cardEditError {
   padding: var(--space-3) var(--space-4);
   border: 1px solid rgba(255, 107, 107, 0.3);

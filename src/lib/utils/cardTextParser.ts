@@ -1,7 +1,6 @@
 import { findPhoneNumbersInText } from "libphonenumber-js";
 import type { CardDraft, CardFieldNotes } from "@/types/card";
 import { detectCity, findCity } from "./cityDetector";
-import { suggestIndustry } from "./industrySuggester";
 import {
   FREE_MAIL_DOMAINS,
   KNOWN_TLDS,
@@ -50,6 +49,11 @@ const COMPANY_WORDS = [
   "pharma", "chemicals", "textiles", "logistics", "cargo", "media", "digital", "marketing",
   "cafe", "café", "kitchen", "salon", "boutique", "jewellers", "bakery", "foods",
   "interiors", "insurance", "brokers", "photography",
+  "resort", "resorts", "hotels", "restaurants", "inn", "spa", "villa", "villas",
+  "homestay", "homestays", "lodge", "retreat", "residency", "hospitality",
+  "care", "eye", "optics", "opticals", "opticians", "dental", "diagnostics", "medical",
+  "medicals", "wellness", "hospitals", "clinics", "pharmacy", "physiotherapy",
+  "healthcare", "gym", "fitness",
 ];
 
 /** Words that almost always mean the line is an address */
@@ -101,6 +105,10 @@ function isAddressLine(line: string) {
     (hasWord(line, WEAK_ADDRESS_WORDS) && /[\d,]/.test(line))
   );
 }
+
+/** Blanks and notes printed on appointment cards: "MRD No:....", "Please bring this card" */
+const FORM_LINE =
+  /\.{4,}|_{4,}|^please\b|^(?:name|date)$|^(?:mrd|patient|appointment|consultation|consulting|timings?|visiting hours|working hours|date|age|sex|gender|next visit)\b.*:/i;
 
 /** Max plain lines allowed between two address lines to join them into one block */
 const ADDRESS_GAP_LINES = 2;
@@ -217,6 +225,46 @@ function matchesDomain(line: string, domainName: string | null) {
 }
 
 /**
+ * Is the email named after the company instead of a person?
+ * thecocoresort@gmail.com + thecocoresort.com -> yes
+ */
+function isCompanyMailbox(email: string | null, domainName: string | null) {
+  if (!email || !domainName || domainName.length < 5) return false;
+  const local = compact(email.split("@")[0]);
+  return local.includes(compact(domainName)) || (local.length >= 6 && editDistance(local, compact(domainName)) <= 1);
+}
+
+/** Is this line spelled out in an email name? ("Shruta Eye Care" ~ shrutaeyecare@gmail.com) */
+function matchesMailbox(line: string, emails: string[]) {
+  const text = compact(line);
+  if (text.length < 6) return false;
+  return emails.some((email) => {
+    const local = compact(email.split("@")[0]);
+    return local.startsWith(text) || editDistance(local, text) <= 1;
+  });
+}
+
+/** Three or more short phrases with dots between: "STAY · RELAX · CELEBRATE" */
+function isTagline(line: string) {
+  return line.split(/[·•∙●・]/).filter((part) => /[a-z]/i.test(part)).length >= 3;
+}
+
+/**
+ * A company name printed over several lines ("THE COCO" / "RESORT"):
+ * add the next lines while they keep spelling the website name.
+ */
+function joinCompanyLines(lines: string[], first: string, domainName: string | null) {
+  if (!domainName) return first;
+  const domain = compact(domainName);
+  let joined = first;
+  for (const next of lines.slice(lines.indexOf(first) + 1)) {
+    if (!domain.startsWith(compact(`${joined}${next}`))) break;
+    joined = `${joined} ${next}`;
+  }
+  return joined;
+}
+
+/**
  * Use the email to correct small misreads in the name:
  * "Gauray Jain" + gaurav@... -> "Gaurav Jain"
  */
@@ -284,9 +332,13 @@ export function parseCard(rawText: string): ParsedCard {
     website = `www.${emailDomain}`;
     notes.website = "Guessed from the email address";
   }
+  // any email on the card may be the company's, not only the first one
+  const businessDomain = emails
+    .map((address) => address.split("@")[1])
+    .find((domain) => domain && !FREE_MAIL_DOMAINS.includes(domain));
   const companyDomain =
     (webDomain && splitDomain(webDomain)[0]) ||
-    (emailDomain && !FREE_MAIL_DOMAINS.includes(emailDomain) ? splitDomain(emailDomain)[0] : null);
+    (businessDomain ? splitDomain(businessDomain)[0] : null);
   const companyDomainName = companyDomain ? companyDomain.split(".").slice(-1)[0] : null;
 
   // ---- Phones (Indian numbers by default, all numbers on the card) ----
@@ -303,7 +355,7 @@ export function parseCard(rawText: string): ParsedCard {
 
   const lines = allLines
     .map((line) => line.replace(LABEL_PREFIX, "").trim())
-    .filter((line) => line.length > 1 && !isContactLine(line));
+    .filter((line) => line.length > 1 && !isContactLine(line) && !FORM_LINE.test(line));
 
   // ---- Address: one block from the first to the last address line ----
   // Plain lines in between ("Baner Balewadi") are part of the address too,
@@ -337,21 +389,41 @@ export function parseCard(rawText: string): ParsedCard {
   );
   const designation = designationIndex >= 0 ? lines[designationIndex] : null;
 
-  // ---- Company: a line matching the web domain wins, then company words ----
+  // ---- Company: a line matching the website wins, then an email, then company words ----
   const freeLine = (line: string) => line !== designation && !addressLines.includes(line);
-  const emailParts = emailNameParts(email);
+  const emailParts = isCompanyMailbox(email, companyDomainName) ? [] : emailNameParts(email);
   const isPersonFromEmail = (line: string) =>
     emailParts.some((part) => compact(line).includes(part));
+  const isCompanyLine = (line: string) => freeLine(line) && !isTagline(line) && hasWord(line, COMPANY_WORDS);
   let company =
     lines.find(
-      (line) => freeLine(line) && matchesDomain(line, companyDomainName) && !isPersonFromEmail(line),
+      (line) =>
+        freeLine(line) &&
+        matchesDomain(line, companyDomainName) &&
+        (hasWord(line, COMPANY_WORDS) || !isPersonFromEmail(line)),
     ) ??
-    lines.find((line) => freeLine(line) && hasWord(line, COMPANY_WORDS)) ??
+    lines.find((line) => isCompanyLine(line) && matchesMailbox(line, emails)) ??
+    // "Eye Surgeon" is a job: lines without job words go first
+    lines.find((line) => isCompanyLine(line) && !hasWord(line, DESIGNATION_WORDS)) ??
+    lines.find(isCompanyLine) ??
     null;
 
   // ---- Name: matches the email name, else near the designation ----
   const isNameCandidate = (line: string | undefined): line is string =>
     Boolean(line) && line !== company && !addressLines.includes(line!) && looksLikePersonName(line!);
+  // A line that is surely a person: next to the job title, or "Ms Vyji Mankani"
+  const surePerson = [
+    ...(designationIndex >= 0 ? [lines[designationIndex - 1], lines[designationIndex + 1]] : []),
+    ...lines.filter((line) => NAME_PREFIX.test(line)),
+  ].find(isNameCandidate);
+  // Someone else is the person, so the line spelled like the email is the company
+  if (!company && surePerson) {
+    const emailLine = lines.find((line) => line !== surePerson && freeLine(line) && matchesMailbox(line, emails));
+    if (emailLine) {
+      company = emailLine;
+      notes.company = "Best guess - please check";
+    }
+  }
   const nameCandidates = [
     ...lines.filter((line) => isNameCandidate(line) && isPersonFromEmail(line)),
     lines[designationIndex - 1],
@@ -372,13 +444,18 @@ export function parseCard(rawText: string): ParsedCard {
   }
 
   // ---- Company fallback: first prominent line that isn't anything else ----
+  // A line only counts as the person's name here when something backs it up
+  // (the job title, "Ms", the email): company and person names look alike.
+  // With a website on the card, the website name is the safer guess.
   if (!company) {
+    const person = surePerson ?? (isPersonFromEmail(rawName) || companyDomainName ? rawName : null);
     company =
       lines.find(
         (line) =>
-          line !== rawName &&
+          line !== person &&
           line !== designation &&
           !addressLines.includes(line) &&
+          !isTagline(line) &&
           letterRatio(line) > 0.6 &&
           line.length >= 3,
       ) ?? null;
@@ -388,17 +465,16 @@ export function parseCard(rawText: string): ParsedCard {
     company = companyDomainName.toUpperCase();
     notes.company = "Guessed from the website";
   }
+  if (!company && rawName) {
+    // only a person's name on the card: better than an empty box
+    company = rawName;
+    notes.company = "Best guess - please check";
+  }
+
+  if (company && lines.includes(company)) company = joinCompanyLines(lines, company, companyDomainName);
 
   const { city, fromPinCode } = findCity(address, text);
   if (fromPinCode) notes.city = "Found from the PIN code - please check";
-
-  const industrySlug = suggestIndustry({
-    company,
-    designation,
-    website,
-    email,
-    fullText: text,
-  });
 
   return {
     draft: {
@@ -410,7 +486,6 @@ export function parseCard(rawText: string): ParsedCard {
       website,
       address,
       city,
-      industrySlug,
       notes: null,
       rawText: rawText.trim() || null,
     },

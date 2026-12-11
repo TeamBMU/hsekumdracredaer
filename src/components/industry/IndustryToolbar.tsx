@@ -8,11 +8,9 @@ import type { CardDatePreset, CardFilters, CardSortOption } from "@/types/card";
 import styles from "./IndustryToolbar.module.css";
 
 interface IndustryToolbarProps {
-  industryName: string;
   filters: CardFilters;
   onChange: (filters: CardFilters) => void;
   monthOptions: { key: string; count: number }[];
-  cityOptions: { name: string; count: number }[];
   resultCount: number;
   totalCount: number;
 }
@@ -20,8 +18,8 @@ interface IndustryToolbarProps {
 const SORT_OPTIONS: { value: CardSortOption; label: string }[] = [
   { value: "recent", label: "Most recent" },
   { value: "oldest", label: "Oldest first" },
-  { value: "name-asc", label: "Name A–Z" },
-  { value: "name-desc", label: "Name Z–A" },
+  { value: "name-asc", label: "Company A–Z" },
+  { value: "name-desc", label: "Company Z–A" },
 ];
 
 const DATE_PRESETS: { value: CardDatePreset; label: string }[] = [
@@ -33,11 +31,9 @@ const DATE_PRESETS: { value: CardDatePreset; label: string }[] = [
 ];
 
 export default function IndustryToolbar({
-  industryName,
   filters,
   onChange,
   monthOptions,
-  cityOptions,
   resultCount,
   totalCount,
 }: IndustryToolbarProps) {
@@ -61,7 +57,6 @@ export default function IndustryToolbar({
     chips.push({ label, clear: () => onChange({ ...filters, datePreset: "all", dateFrom: "", dateTo: "" }) });
   }
   if (filters.month) chips.push({ label: formatMonthKey(filters.month), clear: () => set("month", "") });
-  if (filters.city) chips.push({ label: filters.city, clear: () => set("city", "") });
 
   return (
     <div className={styles.toolbar}>
@@ -72,10 +67,10 @@ export default function IndustryToolbar({
           <input
             type="search"
             className={styles.searchInput}
-            placeholder="Search cards"
+            placeholder="Search company, phone…"
             value={filters.search}
             onChange={(event) => set("search", event.target.value)}
-            aria-label={`Search cards in ${industryName}`}
+            aria-label="Search cards"
           />
         </div>
 
@@ -162,22 +157,6 @@ export default function IndustryToolbar({
                 {monthOptions.map((month) => (
                   <option key={month.key} value={month.key}>
                     {formatMonthKey(month.key)} ({month.count})
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className={styles.group}>
-              <span className={styles.groupLabel}>Location</span>
-              <select
-                className={styles.select}
-                value={filters.city}
-                onChange={(event) => set("city", event.target.value)}
-              >
-                <option value="">All cities</option>
-                {cityOptions.map((city) => (
-                  <option key={city.name} value={city.name}>
-                    {city.name} ({city.count})
                   </option>
                 ))}
               </select>

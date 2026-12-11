@@ -1,9 +1,4 @@
-/** Title shown for a card: the person's name, or the company when there is no name */
+/** Title shown for a card: the company (older cards without one fall back to the person's name) */
 export function cardTitle(card: { name: string | null; company: string | null }): string {
-  return card.name?.trim() || card.company?.trim() || "Unnamed card";
-}
-
-/** Is the title the company (no person's name on the card)? */
-export function isCompanyTitle(card: { name: string | null }): boolean {
-  return !card.name?.trim();
+  return card.company?.trim() || card.name?.trim() || "Unnamed card";
 }

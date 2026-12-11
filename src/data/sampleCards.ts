@@ -1,7 +1,7 @@
 import type { Card } from "@/types/card";
 
 /**
- * TEMPORARY sample cards for designing and testing the industry section.
+ * TEMPORARY sample cards for designing and testing the card list.
  * Replaced by real cards from Supabase in the database task.
  * Dates are fixed (not "now") so server and browser render the same.
  */
@@ -73,7 +73,7 @@ function sampleImages(id: string): Card["images"] {
 }
 
 export const SAMPLE_CARDS: Card[] = rows.map(
-  ([name, designation, company, phone, email, city, address, industrySlug, createdAt], index) => ({
+  ([name, designation, company, phone, email, city, address, , createdAt], index) => ({
     id: `sample-${index + 1}`,
     name,
     designation,
@@ -83,7 +83,6 @@ export const SAMPLE_CARDS: Card[] = rows.map(
     website: `www.${email.split("@")[1]}`,
     address,
     city,
-    industrySlug,
     notes: null,
     frontImagePath: "",
     backImagePath: null,

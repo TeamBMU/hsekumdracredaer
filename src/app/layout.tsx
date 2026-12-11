@@ -16,7 +16,7 @@ const sora = Sora({
 
 export const metadata: Metadata = {
   title: "BMU Card Scanner",
-  description: "Scan, store and organise business cards by industry - BMU Marketing",
+  description: "Scan and store business cards - BMU Marketing",
   icons: { icon: "/images/bmu-logo.webp" },
 };
 

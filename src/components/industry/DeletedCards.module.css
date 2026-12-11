@@ -79,11 +79,6 @@
   font-weight: 700;
 }
 
-.deletedCardCompany {
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
 .deletedCardDates {
   margin-top: var(--space-1);
   font-size: 0.8rem;

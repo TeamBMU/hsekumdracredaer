@@ -7,22 +7,19 @@ import IndustryCardImages from "./IndustryCardImages";
 import IndustryCardLightbox from "./IndustryCardLightbox";
 import { formatDateTime } from "@/lib/utils/formatDate";
 import {
-  IconBuilding,
   IconCalendar,
   IconClose,
   IconGlobe,
   IconMail,
   IconPhone,
-  IconPin,
   IconWhatsApp,
 } from "@/components/common/CommonIcons";
-import { cardTitle, isCompanyTitle } from "@/lib/utils/cardDisplay";
+import { cardTitle } from "@/lib/utils/cardDisplay";
 import { DELETED_CARD_DAYS, type Card } from "@/types/card";
 import styles from "./IndustryCardModal.module.css";
 
 interface IndustryCardModalProps {
   card: Card;
-  industryName: string;
   onClose: () => void;
 }
 
@@ -31,7 +28,7 @@ function withProtocol(url: string) {
 }
 
 /** Full details of one card in a popup (native <dialog>: Esc closes, focus is trapped) */
-export default function IndustryCardModal({ card, industryName, onClose }: IndustryCardModalProps) {
+export default function IndustryCardModal({ card, onClose }: IndustryCardModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -58,15 +55,11 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
   }, []);
 
   const title = cardTitle(card);
-  // with no person's name the company is already the title - don't repeat it under it
-  const subCompany = isCompanyTitle(card) ? null : card.company;
-
   const phones = (card.phone ?? "").split(",").map((p) => p.trim()).filter(Boolean);
   const firstPhone = phones[0]?.replace(/[^\d+]/g, "");
   const whatsappNumber = firstPhone?.replace(/\D/g, "");
 
   const details: { icon: ReactNode; label: string; value: ReactNode }[] = [];
-  if (card.company) details.push({ icon: <IconBuilding />, label: "Company", value: card.company });
   phones.forEach((phone, index) =>
     details.push({
       icon: <IconPhone />,
@@ -85,12 +78,6 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
           {card.website}
         </a>
       ),
-    });
-  if (card.address || card.city)
-    details.push({
-      icon: <IconPin />,
-      label: "Address",
-      value: card.address ?? card.city,
     });
   details.push({
     icon: <IconCalendar />,
@@ -143,15 +130,9 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
           <>
             <IndustryCardImages images={card.images} name={title} onOpen={setLightboxIndex} />
             <div className={styles.heading}>
-              <span className={styles.headingTag}>{industryName}</span>
               <h3 id={`card-title-${card.id}`} className={styles.headingName}>
                 {title}
               </h3>
-              {(card.designation || subCompany) && (
-                <p className={styles.headingRole}>
-                  {[card.designation, subCompany].filter(Boolean).join(" · ")}
-                </p>
-              )}
             </div>
           </>
         ) : (
@@ -161,12 +142,9 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
               <span />
               <span />
             </span>
-            <span className={styles.industryTag}>{industryName}</span>
             <h3 id={`card-title-${card.id}`} className={styles.name}>
               {title}
             </h3>
-            {card.designation && <p className={styles.designation}>{card.designation}</p>}
-            {subCompany && <p className={styles.company}>{subCompany}</p>}
           </div>
         )}
 
@@ -174,11 +152,7 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
           <IndustryCardEditForm
             card={card}
             onCancel={() => setIsEditing(false)}
-            onSaved={(details) => {
-              setIsEditing(false);
-              // The card moved to another industry: it is no longer in this list
-              if (details.industrySlug !== card.industrySlug) onClose();
-            }}
+            onSaved={() => setIsEditing(false)}
           />
         ) : (
           <>
@@ -221,13 +195,6 @@ export default function IndustryCardModal({ card, industryName, onClose }: Indus
                 </div>
               ))}
             </dl>
-
-            {card.notes && (
-              <div className={styles.notes}>
-                <p className={styles.notesLabel}>Notes</p>
-                <p>{card.notes}</p>
-              </div>
-            )}
 
             {/* Edit / Delete */}
             <div className={styles.cardManageButtons}>

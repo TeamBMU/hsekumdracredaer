@@ -22,7 +22,7 @@ export default function LandingHero() {
         </h1>
 
         <p className={styles.subtitle}>
-          Scan a business card and keep every contact organised by industry.
+          Scan a business card and keep every contact in one place.
         </p>
 
         <a href="#scan" className={styles.cta}>
